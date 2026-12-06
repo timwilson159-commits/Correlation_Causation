@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Correlation Crime Lab: Cause or Coincidence?</title>
+<style>
+:root{--bg:#150d2e;--bg2:#1d1242;--card:#261a57;--card2:#2f2168;--ink:#fff;--muted:#c4baf0;--lime:#b6ff3b;--pink:#ff4fa3;--yellow:#ffd23f;--cyan:#3ee7ff;--orange:#ff8a3d;--red:#ff4d5e}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;font-size:17px;background:radial-gradient(circle at 15% 0,#3b1f8f55,transparent 40%),radial-gradient(circle at 90% 30%,#ff4fa322,transparent 35%),var(--bg);min-height:100vh;line-height:1.5}
+h1,h2,h3{font-family:"Arial Black",Impact,sans-serif;margin:.2em 0}
+h2{font-size:1.6rem}h3{font-size:1.15rem;color:var(--yellow)}
+p{margin:.5em 0}
+button{font:inherit;cursor:pointer;min-height:40px}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#0e0820ee;position:sticky;top:0;z-index:20;border-bottom:2px solid #ffffff18}
+.logo{font-family:"Arial Black",Impact,sans-serif;font-size:1.05rem;color:var(--lime);text-shadow:2px 2px 0 var(--pink);cursor:pointer;white-space:nowrap}
+.hud{margin-left:auto;display:flex;align-items:center;gap:8px}
+.rank{font-weight:700;font-size:.85rem;white-space:nowrap}
+.xpbar{width:90px;height:10px;border-radius:99px;background:#ffffff1f;overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lime),var(--cyan));transition:width .5s}
+.xpnum{font-size:.8rem;color:var(--muted)}
+.mini{background:#ffffff18;border:1px solid #ffffff30;color:#fff;border-radius:10px;padding:5px 11px;font-weight:700}
+.mini:hover{background:#ffffff30}
+#journey{display:flex;justify-content:center;align-items:center;gap:6px;padding:10px 8px;background:#0e082066;flex-wrap:wrap}
+#journey button{width:36px;height:36px;min-height:0;border-radius:50%;border:2px solid #ffffff30;background:var(--card);color:#fff;font-weight:800;font-size:.9rem;padding:0}
+#journey button.on{background:var(--pink);border-color:#fff;transform:scale(1.15)}
+#journey button.done{background:#1f7a3a;border-color:var(--lime)}
+#journey button.lock{opacity:.4}
+#journey .sep{width:14px;height:3px;background:#ffffff25;border-radius:3px}
+main{max-width:980px;margin:0 auto;padding:14px 14px 110px}
+section.mission{display:none;animation:pop .35s}
+section.mission.on{display:block}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.mhead{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.mhead .em{display:none}
+.mnum{color:var(--cyan);font-weight:800;font-size:.8rem;letter-spacing:1px;text-transform:uppercase}
+.goal{color:var(--muted);margin:0;font-size:1.05rem}
+.quest{background:#0007;border:2px dashed var(--yellow);border-radius:14px;padding:8px 12px;margin:10px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:.92rem}
+.qi{background:#ffffff14;border-radius:99px;padding:3px 11px;font-weight:700}
+.qi.ok{background:#1f7a3a;color:#d9ffb0}
+.card{background:var(--card);border:2px solid #ffffff1a;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 6px 0 #0006}
+.card.hot{border-color:var(--yellow)}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}.xpbar,.xpnum{display:none}.logo{font-size:.9rem}}
+canvas{width:100%;display:block;background:#120a2b;border-radius:14px;border:2px solid #ffffff1c;touch-action:none}
+canvas#confetti{position:fixed;left:0;top:0;width:100vw;height:100vh;background:none;border:0;border-radius:0;pointer-events:none;z-index:60}
+.btn{border:0;border-radius:12px;padding:10px 18px;font-weight:800;color:#190a3a;background:var(--lime);box-shadow:0 4px 0 #6f9b1b;transition:.1s}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #6f9b1b}
+.btn.pink{background:var(--pink);color:#fff;box-shadow:0 4px 0 #a01e63}
+.btn.cyan{background:var(--cyan);box-shadow:0 4px 0 #1b8a9a}
+.btn.ghost{background:#ffffff18;color:#fff;box-shadow:0 4px 0 #0005;border:1px solid #ffffff30}
+.btn.sm{padding:6px 12px;font-size:.88rem;min-height:34px}
+.btn.big{font-size:1.2rem;padding:14px 26px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-block;padding:4px 11px;border-radius:99px;background:#ffffff1a;font-weight:700;font-size:.88rem}
+.chip.big{font-size:1rem;background:#0006;border:1px solid #ffffff30}
+.pos{color:var(--lime)}.neg{color:var(--pink)}
+.opt{display:block;width:100%;text-align:left;margin:7px 0;padding:12px 14px;border-radius:12px;border:2px solid #ffffff25;background:var(--card2);color:#fff;font-weight:700}
+.opt:hover:not(:disabled){border-color:var(--cyan);transform:translateX(3px)}
+.opt.right{background:#1f7a3a;border-color:var(--lime)}
+.opt.wrong{background:#7a1f3a;border-color:var(--red);animation:shake .4s}
+.opt:disabled{cursor:not-allowed;opacity:.55}
+.opt.right:disabled,.opt.wrong:disabled{opacity:1}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.reveal{margin-top:10px;padding:12px;border-radius:12px;background:#0007;border-left:5px solid var(--yellow);display:none}
+.reveal.on{display:block;animation:pop .3s}
+.reveal b.key{color:#190a3a;background:var(--yellow);cursor:pointer;border-radius:6px;animation:glow 1s infinite alternate;padding:1px 7px;box-shadow:0 2px 0 #a98a10}
+.reveal b.key.tapped{animation:none;color:#d9ffb0;background:#1f7a3a;box-shadow:none}
+@keyframes glow{from{text-shadow:0 0 0 #ffd23f}to{text-shadow:0 0 14px #ffd23f}}
+.keyhint{display:block;font-weight:800;color:var(--yellow);margin-top:8px}
+.dots{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.dots i{width:14px;height:14px;border-radius:50%;background:#ffffff25}
+.dots i.cur{outline:2px solid var(--yellow)}.dots i.ok{background:var(--lime)}.dots i.no{background:var(--pink)}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.steps span{font-size:.8rem;font-weight:800;padding:3px 10px;border-radius:99px;background:#ffffff14;color:var(--muted)}
+.steps span.on{background:var(--yellow);color:#190a3a}.steps span.ok{background:#1f7a3a;color:#d9ffb0}
+.lockbar{margin:10px 0;padding:9px 12px;border-radius:12px;background:#ff8a3d22;border:1px solid var(--orange);font-weight:700;font-size:.95rem}
+.lockbar.shk{animation:shake .4s}
+.opt.dis{opacity:.55;cursor:not-allowed}
+.lockbar.open{background:#b6ff3b1f;border-color:var(--lime)}
+.lockbar .tm{height:6px;border-radius:9px;background:#ffffff22;margin-top:6px;overflow:hidden}
+.lockbar .tm i{display:block;height:100%;background:var(--orange);width:0}
+.tip{min-height:26px;color:var(--cyan);font-weight:700;margin:6px 0}
+.clues{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
+.clue{text-align:left;border:2px dashed var(--yellow);background:#0006;color:#fff;border-radius:12px;padding:12px;font-weight:700;min-height:80px}
+.clue.open{border-style:solid;border-color:var(--lime);background:#1f7a3a44;font-weight:400}
+.clue span{display:block;font-weight:400;color:var(--muted);font-size:.85rem}
+.story{font-size:1.1rem}
+input[type=range]{width:100%;accent-color:var(--pink)}
+label{font-weight:700;font-size:.92rem}
+select{background:var(--card2);color:#fff;border:2px solid #ffffff30;border-radius:10px;padding:7px 9px;font:inherit}
+.pizza{width:140px;height:140px;border-radius:50%;border:10px solid #d98a3a;box-shadow:0 0 0 4px #7a4a1a,0 8px 0 4px #0006;background:conic-gradient(#ffd23f 0 0deg,#a6192e 0 360deg);flex:0 0 auto;transition:.2s}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.stat{font-family:"Arial Black",sans-serif;font-size:1.5rem}
+.bars .b{display:flex;align-items:center;gap:8px;margin:7px 0}
+.bars .b span.n{width:130px;font-size:.85rem;font-weight:700}
+.bars .b div.t{flex:1;background:#ffffff18;border-radius:8px;height:26px;overflow:hidden}
+.bars .b div.t i{display:block;height:100%;border-radius:8px;transition:width .8s;text-align:right;padding-right:8px;font-weight:800;font-size:.85rem;line-height:26px;color:#190a3a;white-space:nowrap}
+.news{background:#f4efe0;color:#222;border:3px double #222;padding:10px 14px;border-radius:6px;font-family:Georgia,serif;font-weight:700;font-size:1.1rem}
+.news small{display:block;font-weight:400;font-size:.78rem;color:#555;font-family:"Trebuchet MS",sans-serif}
+.tag{font-size:.8rem;font-weight:800;border-radius:6px;padding:2px 8px;color:#190a3a}
+.t-cause{background:var(--lime)}.t-rev{background:var(--cyan)}.t-hid{background:var(--yellow)}.t-chance{background:var(--pink);color:#fff}
+.modal{position:fixed;inset:0;background:#000b;z-index:50;display:none;align-items:center;justify-content:center;padding:14px}
+.modal.on{display:flex}
+.modal .box{position:relative;background:var(--bg2);border:3px solid var(--yellow);border-radius:20px;max-width:720px;max-height:90vh;overflow:auto;padding:18px;width:100%}
+.modal ol{padding-left:20px}.modal li{margin:7px 0}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%) translateY(-160px);background:var(--yellow);color:#190a3a;font-weight:800;padding:10px 18px;border-radius:99px;z-index:70;transition:.35s;box-shadow:0 5px 0 #a98a10;max-width:90vw;text-align:center}
+#toast.on{transform:translateX(-50%)}
+#footbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#0e0820f5;border-top:2px solid #ffffff22;padding:10px 14px;display:none;align-items:center;gap:10px}
+#footbar.on{display:flex}
+#fbMsg{flex:1;text-align:center;font-weight:700;font-size:.92rem;color:var(--muted)}
+#fbMsg.ok{color:var(--lime)}
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:center}
+@media(max-width:800px){.hero{grid-template-columns:1fr}}
+.big-emoji{font-size:3.6rem;line-height:1}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+.three div{background:#0006;border-radius:14px;padding:12px;text-align:center}
+.three .n{font-size:2rem}
+.mapitem{display:flex;gap:10px;align-items:center;background:var(--card2);border-radius:12px;padding:9px 12px;margin:6px 0;cursor:pointer;border:2px solid transparent}
+.mapitem:hover{border-color:var(--cyan)}
+.mapitem.lockd{opacity:.45;cursor:not-allowed}
+.note{font-size:.88rem;color:var(--muted)}
+.warn{background:#ff4d5e22;border:1px solid var(--red);border-radius:10px;padding:8px 11px;font-weight:700}
+.good{background:#b6ff3b1f;border:1px solid var(--lime);border-radius:10px;padding:8px 11px;font-weight:700}
+.predict{border:2px solid var(--cyan);background:#3ee7ff14}
+.predict.pulse{animation:shake .4s}
+.predict .pc{display:inline-block;margin:4px 6px 0 0;padding:8px 14px;border-radius:99px;border:2px solid #ffffff40;background:var(--card2);color:#fff;font-weight:800}
+.predict .pc.sel{background:var(--cyan);color:#190a3a;border-color:#fff}
+details{background:#0004;border-radius:12px;padding:8px 12px;margin:10px 0}
+summary{cursor:pointer;font-weight:800;color:var(--cyan)}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div id="toast"></div>
+
+<header>
+  <div class="logo" id="logo">CORRELATION CRIME LAB</div>
+  <div class="hud">
+    <div class="rank" id="rank">Rookie Sleuth</div>
+    <div class="xpbar"><i id="xpfill"></i></div><div class="xpnum" id="xpnum">0 XP</div>
+    <button class="mini" id="btnMap">Map</button>
+    <button class="mini" id="btnKit">Toolkit</button>
+    <button class="mini" id="btnSnd">Sound: on</button>
+  </div>
+</header>
+<div id="journey"></div>
+
+<main>
+
+<!-- HOME -->
+<section class="mission" id="m-home">
+  <div class="hero">
+    <div>
+      <h1 style="font-size:2.1rem">Did fewer pirates cause global warming? </h1>
+      <p class="goal">Pirates went down. Temperatures went up. The lines match perfectly... so, bring back the pirates?</p>
+      <p class="goal">Of course not! But <b>how do scientists know</b> which links are real? You'll find out by cracking 8 missions full of zombie ants, poo-water and Nicolas Cage.</p>
+      <div class="row" style="margin-top:14px"><button class="btn big" id="startBtn">Start Mission 1</button></div>
+    </div>
+    <div class="card hot" style="text-align:center"><div class="big-emoji" style="font-size:2rem">Pirates ↓<br>Temperature ↑<br>Cause?</div><p><span class="chip big">r = −0.9 (a very strong link!)</span></p><p class="note">Two things moving together is called <b>correlation</b>.</p></div>
+  </div>
+  <h3>How every mission works</h3>
+  <div class="three"><div><div class="n">1</div><b>1. Look closely</b><br><span class="note">Inspect the evidence. No skimming!</span></div><div><div class="n">2</div><b>2. Make your call</b><br><span class="note">Cause? Reverse? Hidden culprit? Fluke?</span></div><div><div class="n">3</div><b>3. Pick the test</b><br><span class="note">Decide how a scientist would check.</span></div></div>
+  <h3>Words you'll meet</h3>
+  <div class="three" style="text-align:left"><div><b>Correlation</b><br><span class="note">Two things change together.</span></div><div><b>r</b><br><span class="note">A score from −1 to +1: how tightly the two things match.</span></div><div><b>R²</b><br><span class="note">How much of one thing's ups and downs the other explains (0% to 100%).</span></div><div><b>Hidden culprit</b><br><span class="note">A third thing that causes both, making them look linked.</span></div><div><b>Reverse cause</b><br><span class="note">B actually causes A, not the other way round.</span></div><div><b>Fluke</b><br><span class="note">A match that happened by luck alone.</span></div></div>
+  <div class="card"><b>Stars are for thinking, not speed.</b> Each mission has a <b>Quest</b> to complete. Finish it and the next mission unlocks. Wrong answers are fine, they teach you the most!</div>
+</section>
+
+<!-- 1 GALLERY -->
+<section class="mission" id="m-gal">
+  <div class="mhead"><div><div class="mnum">Mission 1 of 8</div><h2>Spooky Coincidences</h2><p class="goal">Two lines match. Why? Inspect the chart, make your call, pick the test.</p></div></div>
+  <div class="quest" id="q-gal"></div>
+  <div class="card" id="galBox"></div>
+</section>
+
+<!-- 2 GUESS R -->
+<section class="mission" id="m-guess">
+  <div class="mhead"><div><div class="mnum">Mission 2 of 8</div><h2>Guess the r</h2><p class="goal">The number <b>r</b> says how tightly dots hug a straight line (−1 to +1). Slide to guess it.</p></div></div>
+  <div class="quest" id="q-guess"></div>
+  <div class="grid2">
+    <div class="card"><div class="row"><span class="chip big" id="grRound">Round 1 / 6</span><span class="chip big" id="grScore">Score 0</span></div><canvas id="grCv" style="height:310px;margin-top:10px"></canvas></div>
+    <div class="card hot">
+      <h3>Your guess</h3><div class="stat" id="grVal">0.00</div>
+      <input type="range" id="grSl" min="-100" max="100" value="0" aria-label="Your guess for r">
+      <div class="row" style="justify-content:space-between"><span class="note">−1 downhill</span><span class="note">0 no pattern</span><span class="note">+1 uphill</span></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="grGo">Lock it in</button><button class="btn ghost" id="grNext" style="display:none">Next ▶</button></div>
+      <div class="reveal" id="grRev"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 R2 LAB -->
+<section class="mission" id="m-lab">
+  <div class="mhead"><div><div class="mnum">Mission 3 of 8</div><h2>The R² Pizza Lab</h2><p class="goal"><b>R²</b> is the share of Y's ups and downs that X accounts for. Click the graph to add dots, drag to move them.</p></div></div>
+  <div class="quest" id="q-lab"></div>
+  <div class="grid2">
+    <div class="card">
+      <canvas id="labCv" style="height:350px"></canvas>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" data-p="pos">Strong +</button><button class="btn sm" data-p="neg">Strong −</button><button class="btn sm" data-p="weak">Weak</button><button class="btn sm" data-p="none">No link</button>
+        <button class="btn sm pink" id="labOut">Add outlier</button><button class="btn sm ghost" id="labClear">Clear</button>
+      </div>
+      <div class="row" style="margin-top:8px"><label>Show:</label>
+        <select id="labSq"><option value="none">just the line</option><option value="mean">misses from the AVERAGE</option><option value="line">misses from the BEST-FIT LINE</option></select>
+        <label><input type="checkbox" id="labErase"> erase</label></div>
+      <details><summary>Bonus: Anscombe's quartet (4 datasets, 1 shocking secret)</summary>
+        <div class="row" style="margin-top:8px"><button class="btn sm cyan" data-a="0">Set I</button><button class="btn sm cyan" data-a="1">Set II</button><button class="btn sm cyan" data-a="2">Set III</button><button class="btn sm cyan" data-a="3">Set IV</button></div>
+        <p id="ansNote" class="note" style="margin-top:8px">Pick a set. All four have the same r and R², but look at the shapes!</p></details>
+    </div>
+    <div>
+      <div class="card hot">
+        <div class="row" style="flex-wrap:nowrap;gap:14px"><div class="pizza" id="pizza"></div>
+          <div><div class="stat" id="labR2">R² = –</div><div class="chip big" id="labR" style="margin:6px 0">r = –</div>
+          <div class="legend note"><i style="background:#ffd23f"></i>explained by X<br><i style="background:#a6192e"></i>still a mystery</div></div></div>
+        <p id="labTxt" style="margin-top:10px"></p>
+      </div>
+      <details><summary>What do the squares mean?</summary><p class="note">Imagine two guessers. One always guesses the <b>average</b>. The other uses the <b>best-fit line</b>. The squares show each one's miss. R² = how much smaller the line's total miss is.</p><div id="labSSE"></div></details>
+      <div class="warn">Even R² = 1 can't tell you <u>why</u> two things are linked!</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 HIDDEN -->
+<section class="mission" id="m-hid">
+  <div class="mhead"><div><div class="mnum">Mission 4 of 8</div><h2>The Hidden Culprit</h2><p class="goal">A secret third factor can fake a link. Make a fake link appear, then make it vanish.</p></div></div>
+  <div class="quest" id="q-hid"></div>
+  <div class="card predict" id="pr-hid"></div>
+  <div class="grid2">
+    <div class="card"><canvas id="hidCv" style="height:340px"></canvas>
+      <div class="row" style="margin-top:8px"><span class="chip big" id="hidR"></span><span class="chip big" id="hidRb" style="display:none"></span></div><p id="hidMsg" style="margin-top:8px"></p></div>
+    <div class="card hot">
+      <label>Scenario</label><select id="hidScen" style="width:100%"></select>
+      <div style="margin-top:12px"><label>Hidden culprit's power over both: <span id="hidSv">80</span>%</label><input type="range" id="hidS" min="0" max="95" value="80"></div>
+      <div style="margin-top:8px"><label>Real direct cause (X → Y): <span id="hidDv">0</span></label><input type="range" id="hidD" min="0" max="60" value="0"></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm cyan" id="hidRev">Show colours</button><button class="btn sm" id="hidLock">Hold it steady</button><button class="btn sm ghost" id="hidReroll">Re-roll</button></div>
+      <div style="margin-top:8px" id="hidBandWrap"><label>Slice of the hidden factor: <span id="hidBv"></span></label><input type="range" id="hidB" min="10" max="90" value="50"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 CASES -->
+<section class="mission" id="m-cases">
+  <div class="mhead"><div><div class="mnum">Mission 5 of 8</div><h2>Gross, Scary &amp; Weird Case Files</h2><p class="goal">Real stories. Open the clue cards, solve the case, pick the test.</p></div></div>
+  <div class="quest" id="q-cases"></div>
+  <div class="card" id="caseBox"></div>
+</section>
+
+<!-- 6 FISHING -->
+<section class="mission" id="m-fish">
+  <div class="mhead"><div><div class="mnum">Mission 6 of 8</div><h2>The Data-Fishing Trip</h2><p class="goal">Search random numbers for the best pair and catch a fake "discovery".</p></div></div>
+  <div class="quest" id="q-fish"></div>
+  <div class="card predict" id="pr-fish"></div>
+  <div class="grid2">
+    <div class="card"><div class="news" id="fishNews">Make your prediction, then go fishing...<small>THE DAILY FLUKE</small></div>
+      <canvas id="fishCv" style="height:280px;margin-top:10px"></canvas>
+      <div class="row" style="margin-top:8px"><span class="chip big" id="fishR"></span><span class="chip big" id="fishPairs"></span></div></div>
+    <div class="card hot">
+      <label>Things measured: <span id="fishKv">20</span></label><input type="range" id="fishK" min="2" max="40" value="20">
+      <label>Data points each: <span id="fishNv">8</span></label><input type="range" id="fishN" min="4" max="40" value="8">
+      <div class="row" style="margin-top:10px"><button class="btn" id="fishGo">Go fishing!</button><button class="btn pink sm" id="fishSim">Run 300 trips</button></div>
+      <div id="fishStats" style="margin-top:10px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 TRIAL -->
+<section class="mission" id="m-trial">
+  <div class="mhead"><div><div class="mnum">Mission 7 of 8</div><h2>The Experiment</h2><p class="goal">Do garlic necklaces cure colds? Run the study two ways.</p></div></div>
+  <div class="quest" id="q-trial"></div>
+  <div class="card predict" id="pr-trial"></div>
+  <div class="grid2">
+    <div class="card"><canvas id="triCv" style="height:280px"></canvas><div class="note">Each dot is a person. healthy lifestyle, less healthy.</div><div class="bars" id="triBars" style="margin-top:8px"></div><div id="triVerdict" style="margin-top:8px"></div></div>
+    <div class="card hot"><h3>Choose a study design</h3>
+      <div class="row"><button class="btn cyan" id="triPick">People choose</button><button class="btn pink" id="triRand">Coin flip decides</button></div>
+      <div style="margin-top:12px"><label>Secret true effect of garlic: <span id="triEv">0</span> days faster</label><input type="range" id="triE" min="0" max="20" value="0"></div>
+      <p class="note">At 0, garlic does nothing. Later, set it to 2 or more and see which design finds the real effect.</p></div>
+  </div>
+</section>
+
+<!-- 8 EXAM -->
+<section class="mission" id="m-exam">
+  <div class="mhead"><div><div class="mnum">Mission 8 of 8</div><h2>Final Exam</h2><p class="goal">Eight questions. Wrong answers come back for a redemption round.</p></div></div>
+  <div class="quest" id="q-exam"></div>
+  <div class="card" id="examBox"></div>
+</section>
+</main>
+
+<div id="footbar"><button class="btn ghost" id="fbBack">◀ Back</button><div id="fbMsg"></div><button class="btn" id="fbNext">Next ➜</button></div>
+
+<div class="modal" id="kitModal"><div class="box">
+  <h2>The Detective's Toolkit</h2>
+  <p>Found a link between A and B? Before shouting "A CAUSES B!", try these tests:</p>
+  <ol>
+    <li><b>Time order.</b> Did A come before B? (Catches reverse causes.)</li>
+    <li><b>Hold hidden factors steady.</b> Compare similar groups. Does the link survive?</li>
+    <li><b>Repeat with more / new data.</b> Flukes don't repeat.</li>
+    <li><b>Dose-response.</b> More A, more B?</li>
+    <li><b>Mechanism.</b> Can you explain <i>how</i> A would do it?</li>
+    <li><b>Experiment.</b> Randomly assign A to some people. The gold standard.</li>
+  </ol>
+  <p><b>r</b> = tightness of a straight-line link (−1 to +1). <b>R²</b> = r × r = share of Y's ups and downs accounted for by X.</p>
+  <p class="warn">High r or R² means "linked". Never "caused by".</p>
+  <button class="btn" onclick="closeModals()">Got it!</button><button class="mini" onclick="closeModals()" style="position:absolute;top:10px;right:10px">✕ Close</button>
+</div></div>
+<div class="modal" id="mapModal"><div class="box" id="mapBox"></div></div>
+
+<script>
+"use strict";
+/* ============ utilities ============ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(rng=Math.random){let u=0;while(!u)u=rng();const v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const median=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+function corr(x,y){const mx=mean(x),my=mean(y);let sxy=0,sxx=0,syy=0;for(let i=0;i<x.length;i++){const dx=x[i]-mx,dy=y[i]-my;sxy+=dx*dy;sxx+=dx*dx;syy+=dy*dy}return sxx&&syy?sxy/Math.sqrt(sxx*syy):0}
+function linreg(x,y){const mx=mean(x),my=mean(y);let sxy=0,sxx=0;for(let i=0;i<x.length;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2}const m=sxx?sxy/sxx:0;return{m,b:my-m*mx}}
+function zs(a){const m=mean(a),s=Math.sqrt(mean(a.map(v=>(v-m)**2)))||1;return a.map(v=>(v-m)/s)}
+function pairWithR(x,r,rng=Math.random){const xz=zs(x);let e=xz.map(()=>gauss(rng));const me=mean(e);e=e.map(v=>v-me);const dot=e.reduce((s,v,i)=>s+v*xz[i],0)/xz.reduce((s,v)=>s+v*v,0);e=e.map((v,i)=>v-dot*xz[i]);const ez=zs(e);return xz.map((v,i)=>r*v+Math.sqrt(1-r*r)*ez[i])}
+function scaleTo(z,lo,hi,dec){const mn=Math.min(...z),mx=Math.max(...z);return z.map(v=>{const t=lo+(v-mn)/(mx-mn)*(hi-lo);return dec===undefined?t:+t.toFixed(dec)})}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const fmt=(v,d=2)=>(v>=0?'+':'−')+Math.abs(v).toFixed(d);
+function ctx2(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return null;if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return{ctx,w,h}}
+function animate(ms,fn){const t0=performance.now();const id=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/ms);fn(1-Math.pow(1-p,3));if(p>=1)clearInterval(id)},30)}
+function ensureKey(h){return /<b>/.test(h)?h:h.replace(/^([^.!?,]{4,60})/,'<b>$1</b>')}
+
+/* ============ state ============ */
+const KEY='cc_lab_v2';
+let S={xp:0,badges:[],done:{},teacher:false,stats:{answers:[],po:0,pn:0}};
+try{const L=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,L);S.stats=Object.assign({answers:[],po:0,pn:0},S.stats)}catch(e){}
+if(new URLSearchParams(location.search).has('teacher'))S.teacher=true;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const SS={guessDone:false,examDone:false};
+const RANKS=[[0,'Rookie Sleuth'],[100,'Data Detective'],[250,'Correlation Cop'],[450,'Confounder Crusher'],[650,'Chief Skeptic']];
+const BADGES={coin:['','Coincidence Spotter','Solve all 7 spooky files'],sniper:['','r-Sniper','Guess r within 0.03'],pizza:['','Never Trust One Number','View all four Anscombe sets'],ghost:['','Ghost Buster','Make a hidden-culprit link vanish'],fisher:['','Master Dredger','Catch a fluke with |r| above 0.9'],sci:['','Real Scientist','Run both study designs'],case:['','Case Closed','Solve all 12 case files'],ace:['','Exam Ace','Score 7+ first try in the exam'],crystal:['','Crystal Ball','Get 3 predictions right']};
+let sndOn=true,AC=null;
+function sfx(k){if(!sndOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const seq={ok:[523,659,784],bad:[220,165],pop:[600]}[k]||[500];seq.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=k==='bad'?'sawtooth':'triangle';o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+i*.09;o.start(t);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.stop(t+.2)})}catch(e){}}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800)}
+function renderHUD(){let ri=0;RANKS.forEach((r,i)=>{if(S.xp>=r[0])ri=i});$('#rank').textContent=RANKS[ri][1];const lo=RANKS[ri][0],hi=RANKS[ri+1]?RANKS[ri+1][0]:lo+1;$('#xpfill').style.width=(RANKS[ri+1]?(S.xp-lo)/(hi-lo)*100:100)+'%';$('#xpnum').textContent=S.xp+' XP'}
+function addXP(n){const before=$('#rank').textContent;S.xp+=n;save();renderHUD();if($('#rank').textContent!==before){toast('New rank: '+$('#rank').textContent);confetti(160)}}
+function award(key,pts){if(S.done[key])return false;S.done[key]=1;addXP(pts);return true}
+function badge(id){if(S.badges.includes(id))return;S.badges.push(id);save();toast(BADGES[id][0]+' Badge unlocked: '+BADGES[id][1]+'!');confetti(120);sfx('ok')}
+function closeModals(){$$('.modal').forEach(m=>m.classList.remove('on'))}
+const cf={c:$('#confetti'),p:[],run:false};
+function confetti(n=80){n=Math.min(n,70);if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=cf.c;c.width=innerWidth;c.height=innerHeight;for(let i=0;i<n;i++)cf.p.push({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.45,vx:(Math.random()-.5)*14,vy:-Math.random()*13-3,r:Math.random()*6+3,c:['#b6ff3b','#ff4fa3','#ffd23f','#3ee7ff','#8b5cff'][i%5],l:90+Math.random()*50});if(!cf.run){cf.run=true;requestAnimationFrame(cfStep)}}
+function cfStep(){const x=cf.c.getContext('2d');x.clearRect(0,0,cf.c.width,cf.c.height);cf.p.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.4;p.l--;x.fillStyle=p.c;x.fillRect(p.x,p.y,p.r,p.r*1.6)});cf.p=cf.p.filter(p=>p.l>0);if(cf.p.length)requestAnimationFrame(cfStep);else{cf.run=false;x.clearRect(0,0,cf.c.width,cf.c.height)}}
+
+/* ============ predictions (predict BEFORE you play) ============ */
+const PRED={};
+function mountPredict(id,key,q,opts){const box=$('#'+id);const draw=()=>{box.innerHTML=`<b>Predict first!</b> ${q}<div>${opts.map(o=>`<button class="pc ${PRED[key]===o[0]?'sel':''}" data-k="${o[0]}" ${PRED[key]&&PRED[key]!==o[0]?'':''}>${o[1]}</button>`).join('')}</div>${PRED[key]?'<div class="note" style="margin-top:6px">✔ Locked in. Now try it and see if you were right!</div>':''}`;box.querySelectorAll('.pc').forEach(b=>b.onclick=()=>{if(PRED[key])return;PRED[key]=b.dataset.k;sfx('pop');draw()})};draw()}
+function needPred(key,id){if(PRED[key]||S.teacher)return true;const b=$('#'+id);b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse');b.scrollIntoView({block:'center',behavior:'smooth'});toast('Make your prediction first. It only takes one tap!');sfx('bad');return false}
+function resolvePred(key,outcome,txt,sticky){if(PRED[key+'_done'])return sticky?(PRED[key+'_msg']||''):'';if(!PRED[key])return '';PRED[key+'_done']=1;S.stats.pn++;const ok=PRED[key]===outcome;if(ok){S.stats.po++;addXP(10);if(S.stats.po>=3)badge('crystal')}else addXP(3);save();const html=`<div class="${ok?'good':'warn'}" style="margin-top:8px">${ok?'You predicted right! +10 XP':'Not quite what you predicted (+3 XP for trying).'} ${txt}</div>`;PRED[key+'_msg']=html;return html}
+
+/* ============ missions / nav ============ */
+const M=[['home','','Briefing'],['gal','','Spooky Coincidences'],['guess','','Guess the r'],['lab','','R² Pizza Lab'],['hid','','The Hidden Culprit'],['cases','','Gross Case Files'],['fish','','The Fishing Trip'],['trial','','The Experiment'],['exam','','Final Exam']];
+let cur='home';const onShow={};
+const unlocked=i=>S.teacher||i<=1||!!S.done['qm_'+M[i-1][0]];
+function renderJourney(){const j=$('#journey');j.innerHTML='';M.slice(1).forEach((m,k)=>{const i=k+1;const b=document.createElement('button');const done=S.done['qm_'+m[0]];b.className=(cur===m[0]?'on ':'')+(done?'done ':'')+(!unlocked(i)?'lock':'');b.textContent=done?'✔':i;b.title=`Mission ${i}: ${m[2]}`;b.setAttribute('aria-label',b.title);b.onclick=()=>{if(unlocked(i))show(m[0]);else toast('Finish the quest in Mission '+(i-1)+' first!')};j.appendChild(b);if(i<8){const s=document.createElement('span');s.className='sep';j.appendChild(s)}})}
+function show(id){cur=id;$$('section.mission').forEach(s=>s.classList.toggle('on',s.id==='m-'+id));renderJourney();$('#footbar').classList.toggle('on',id!=='home');scrollTo({top:0,behavior:'smooth'});lastQ='';qUpdate();setTimeout(()=>{try{onShow[id]&&onShow[id]()}catch(e){console.error(e)}},0)}
+addEventListener('resize',()=>onShow[cur]&&onShow[cur]());
+const QUEST={};
+let lastQ='';
+function qUpdate(){const id=cur;if(id==='home'){return}const qs=QUEST[id];if(!qs)return;const all=qs.every(q=>q.ok());const html='<b>Quest:</b> '+qs.map(q=>`<span class="qi ${q.ok()?'ok':''}">${q.ok()?'✔':'○'} ${q.t()}</span>`).join('')+(all?' <b style="color:var(--lime)">complete!</b>':'');if(html!==lastQ){lastQ=html;$('#q-'+id).innerHTML=html}
+ if(all&&!S.done['qm_'+id]){S.done['qm_'+id]=1;addXP(20);save();toast('Quest complete! +20 XP. Next mission unlocked.');confetti(140);sfx('ok');renderJourney()}
+ const i=M.findIndex(m=>m[0]===id),next=M[i+1],can=S.done['qm_'+id]||S.teacher;$('#fbBack').style.visibility='visible';$('#fbNext').disabled=!can;$('#fbNext').textContent=next?`Mission ${i+1}: ${next[2]} ➜`:'My Detective Report';$('#fbMsg').className=can?'ok':'';const left=qs.filter(q=>!q.ok()).length;$('#fbMsg').textContent=can?'✔ Mission complete!':`Finish the quest (${left} thing${left>1?'s':''} to do) to unlock the next mission`}
+setInterval(qUpdate,400);
+$('#fbBack').onclick=()=>{const i=M.findIndex(m=>m[0]===cur);show(M[i-1][0])};
+$('#fbNext').onclick=()=>{const i=M.findIndex(m=>m[0]===cur);if(M[i+1])show(M[i+1][0]);else openMap()};
+$('#startBtn').onclick=()=>show('gal');$('#logo').onclick=()=>show('home');
+$('#btnKit').onclick=()=>$('#kitModal').classList.add('on');
+$('#btnSnd').onclick=e=>{sndOn=!sndOn;e.target.textContent=sndOn?'Sound: on':'Sound: off'};
+$$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModals()}));addEventListener('keydown',e=>{if(e.key==='Escape')closeModals()});
+function report(){const a=S.stats.answers,n=a.length,first=a.filter(x=>x.v==='first').length,tok=a.filter(x=>x.t).length,sec=median(a.map(x=>x.sec)),rs=median(a.map(x=>x.rsec||0));let coach='Play a few case files to see your report!';if(n){coach=sec<8?'Speed-clicker alert! You decide very fast. Real detectives open every clue before deciding.':rs<3?'You decide carefully but skim the explanations. Read the key idea, it is the best part!':first/n>=.6?'Careful thinker! You look closely and it shows.':'Good effort. Slow down on the clues and use the hints.'}return`<h3>Your Detective Report</h3><div class="grid3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px"><div class="chip big">Files solved: ${n}</div><div class="chip big">First-try verdicts: ${first}</div><div class="chip big">Right test picked: ${tok}</div><div class="chip big">Median decision: ${sec.toFixed(0)}s</div><div class="chip big">Predictions right: ${S.stats.po}/${S.stats.pn}</div></div><p style="margin-top:8px"><b>${coach}</b></p>`}
+function openMap(){$('#mapBox').innerHTML=`<h2>Mission Map</h2>${M.slice(1).map((m,k)=>{const i=k+1,u=unlocked(i),d=S.done['qm_'+m[0]];return`<div class="mapitem ${u?'':'lockd'}" data-m="${m[0]}" data-u="${u?1:0}"><span style="font-size:1.6rem">${m[1]}</span><div style="flex:1"><b>${i}. ${m[2]}</b></div><span>${d?'✔':u?'open':'locked'}</span></div>`}).join('')}<div class="card" style="margin-top:12px">${report()}</div><h3>Trophies</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${Object.entries(BADGES).map(([k,b])=>`<div class="chip" style="text-align:center;opacity:${S.badges.includes(k)?1:.35}" title="${b[2]}">${b[0]} ${b[1]}</div>`).join('')}</div><div class="row" style="margin-top:14px"><button class="btn" onclick="closeModals()">✕ Close</button><button class="btn ghost sm" id="mapTeach">${S.teacher?'Teacher mode: ON (tap to turn off)':'Teacher mode (unlock all)'}</button><button class="btn ghost sm" id="mapReset">Reset progress</button></div>`;$('#mapModal').classList.add('on');$$('#mapBox .mapitem').forEach(e=>e.onclick=()=>{if(e.dataset.u==='1'){closeModals();show(e.dataset.m)}else toast('Finish the previous quest first!')});$('#mapTeach').onclick=()=>{S.teacher=!S.teacher;save();location.reload()};$('#mapReset').onclick=()=>{if(confirm('Wipe all XP, badges and progress?')){S={xp:0,badges:[],done:{},teacher:false,stats:{answers:[],po:0,pn:0}};save();location.reload()}}}
+$('#btnMap').onclick=openMap;
+
+/* ============ GENERIC GUIDED FLOW (examine -> verdict -> test -> key clue) ============ */
+const TESTS=[['hidden','Hold the hidden factor steady and compare similar groups'],['rev','Check which one happened first'],['chance','Repeat with more or new data'],['cause','Run an experiment and look for a mechanism']];
+const TESTWHY={hidden:'To expose a hidden culprit, compare groups where the suspect factor is the same.',rev:'To catch a reverse cause, check the time order: which came first?',chance:'To catch a fluke, repeat with more or new data. Flukes do not repeat.',cause:'To confirm a real cause, run an experiment and find a mechanism.'};
+const HINT={hidden:'Hint: could something else (like season, age or size) push BOTH of these up at once?',rev:'Hint: could B have come first, and caused A?',chance:'Hint: how could A possibly affect B? Is this just two trends or lucky wiggles?',cause:'Hint: is there a mechanism and an experiment backing this up?'};
+function makeFlow(cfg){
+ const F={idx:0,st:{},timer:null};
+ const stOf=it=>F.st[it.id]||(F.st[it.id]={verdict:null,tries:0,wrong:[],testDone:false,keyDone:false,t0:Date.now(),ins:new Set(),open:new Set(),vOk:null,testOk:false});
+ F.done=()=>cfg.items.filter(it=>stOf(it).keyDone).length;
+ F.render=()=>{clearInterval(F.timer);const it=cfg.items[F.idx],st=stOf(it),box=$(cfg.box);
+  box.innerHTML=`<div class="note"><b>File ${F.idx+1} of ${cfg.items.length}</b> · ${F.done()} solved</div><div class="steps"><span id="s1">1 Examine</span><span id="s2">2 Your call</span><span id="s3">3 Pick the test</span><span id="s4">4 Key clue</span></div><h3>${cfg.title(it)}</h3><div class="ev"></div><div class="lockbar" id="lk${cfg.k}"></div><div class="vbox"><p><b>${cfg.ask}</b></p><div class="vopts"></div><div class="vfb"></div></div><div class="tbox" style="display:none"><p><b>Nice. Now, which test would best check your answer?</b> <span class="note">(How would a scientist find out?)</span></p><div class="topts"></div><div class="tfb"></div></div><div class="reveal rv"></div><div class="row" style="margin-top:12px"><button class="btn ghost pv">◀ Previous file</button><button class="btn nx">Next file ▶</button></div>`;
+  cfg.mount(it,st,box.querySelector('.ev'),()=>F.refresh());
+  box.querySelector('.pv').onclick=()=>{F.idx--;F.render();scrollTo({top:0})};box.querySelector('.nx').onclick=()=>{F.idx++;F.render();scrollTo({top:0})};
+  F.refresh();F.timer=setInterval(()=>{if(!$(cfg.box).closest('section').classList.contains('on'))return;F.refresh(true)},300)};
+ F.blocked=(it,st)=>{const n=F.need(it,st);const lk=$(cfg.box).querySelector('.lockbar');lk.classList.remove('shk');void lk.offsetWidth;lk.classList.add('shk');sfx('bad');if(!st.verdict)toast(''+(n.length?n.join(' · '):'Wait a moment.'))};
+ F.need=(it,st)=>{if(S.teacher)return[];if(st.cool>Date.now())return[`re-read the hint and think (${Math.ceil((st.cool-Date.now())/1000)}s)`];const n=cfg.need(it,st)||[];const left=cfg.minMs-(Date.now()-st.t0);if(left>0)n.push(`wait ${Math.ceil(left/1000)}s and really look`);return n};
+ F.refresh=(tick)=>{const it=cfg.items[F.idx],st=stOf(it),box=$(cfg.box);if(!box.querySelector('.vopts'))return;const need=F.need(it,st),locked=need.length>0&&!st.verdict;
+  const lk=box.querySelector('.lockbar');if(st.verdict){lk.style.display='none'}else{lk.style.display='';lk.className='lockbar'+(locked?'':' open');const left=Math.max(0,cfg.minMs-(Date.now()-st.t0));lk.innerHTML=locked?`To unlock your answer: ${need.join(' · ')}<div class="tm"><i style="width:${Math.min(100,(1-left/cfg.minMs)*100)}%"></i></div>`:'✔ You looked closely. Make your call!'}
+  const vo=box.querySelector('.vopts');const sig=JSON.stringify([st.verdict,st.wrong,locked]);if(vo.dataset.sig!==sig){vo.dataset.sig=sig;vo.innerHTML=cfg.opts.map(o=>{let c='';if(st.verdict&&o[0]===cfg.truth(it))c='right';else if(st.wrong.includes(o[0]))c='wrong';const dis=locked||st.verdict||st.wrong.includes(o[0]);return`<button class="opt ${c} ${dis?'dis':''}" data-k="${o[0]}" ${dis?'aria-disabled="true"':''}>${o[1]}</button>`}).join('');vo.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-disabled')){F.blocked(it,st);return}F.verdict(it,st,b.dataset.k)})}
+  const step=!st.verdict?(locked?1:2):!st.testDone?3:!st.keyDone?4:5;['s1','s2','s3','s4'].forEach((id,i)=>{const e=box.querySelector('#'+id);e.className=(i+1<step||(i===0&&!locked)&&step>1?'ok':'')+(i+1===step?' on':'')});
+  box.querySelector('.tbox').style.display=st.verdict?'':'none';
+  const rv=box.querySelector('.rv');if(st.testDone&&!rv.classList.contains('on'))F.showReveal(it,st);
+  const last=F.idx===cfg.items.length-1;box.querySelector('.pv').disabled=F.idx===0;const nx=box.querySelector('.nx');nx.disabled=!(st.keyDone||S.teacher)||last;nx.textContent=last?'That was the last file':(st.keyDone||S.teacher?'Next file ▶':'Finish this file first')};
+ F.verdict=(it,st,k)=>{const truth=cfg.truth(it),fb=$(cfg.box).querySelector('.vfb');
+  if(k===truth){st.verdict=k;st.vOk=st.tries===0?'first':'second';st.decideSec=(Date.now()-st.t0)/1000;sfx('ok');confetti(40);const x=st.tries===0?10:5;if(award(cfg.k+'v_'+it.id,x))toast(`+${x} XP  ${st.tries?'Got there!':'Great call!'}`);fb.innerHTML=`<div class="good">✔ Yes! <span class="tag ${TRUTHTAG[truth][1]}">${TRUTHTAG[truth][0]}</span></div>`}
+  else{st.tries++;st.wrong.push(k);sfx('bad');if(st.tries>=2){st.verdict=truth;st.vOk=null;st.decideSec=(Date.now()-st.t0)/1000;fb.innerHTML=`<div class="warn">Not this time. The answer is <span class="tag ${TRUTHTAG[truth][1]}">${TRUTHTAG[truth][0]}</span>. Let's see how to check it.</div>`}else{st.cool=Date.now()+6000;fb.innerHTML=`<div class="warn">✗ Not quite. ${HINT[truth]} Think about it, then try again for half XP.</div>`}}
+  const to=$(cfg.box).querySelector('.topts');if(st.verdict&&!to.innerHTML){const ord=shuffle(TESTS);to.innerHTML=ord.map(t=>`<button class="opt" data-k="${t[0]}">${t[1]}</button>`).join('');st.tw=0;to.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;const ok=b.dataset.k===truth;if(ok){st.testDone=true;st.testOk=st.tw===0;sfx('ok');if(st.tw===0&&award(cfg.k+'t_'+it.id,10))toast('+10 XP  Right test!');to.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.k===truth)x.classList.add('right')});$(cfg.box).querySelector('.tfb').innerHTML=`<div class="good" style="margin-top:6px">✔ ${TESTWHY[truth]}</div>`;F.refresh()}else{st.tw++;sfx('bad');b.disabled=true;b.classList.add('wrong');$(cfg.box).querySelector('.tfb').innerHTML=`<div class="warn" style="margin-top:6px">Not that one. Look at your answer again: which tool from the Toolkit fits it? Try another.</div>`}})}
+  F.refresh()};
+ F.showReveal=(it,st)=>{const rv=$(cfg.box).querySelector('.rv'),truth=cfg.truth(it);st.rt0=Date.now();rv.innerHTML=`<span class="tag ${TRUTHTAG[truth][1]}">${TRUTHTAG[truth][0]}</span> ${ensureKey(cfg.why(it))}<span class="keyhint">${st.keyDone?'':'Tap the glowing key word to finish this file'}</span>`;rv.classList.add('on');
+  rv.querySelectorAll('b').forEach(b=>{if(st.keyDone){b.classList.add('key','tapped');return}b.classList.add('key');b.onclick=()=>{if(st.keyDone)return;const rd=(Date.now()-st.rt0)/1000;if(rd<2&&!S.teacher){toast('Read the explanation first, then tap the key word.');return}st.keyDone=true;st.rsec=rd;rv.querySelectorAll('b.key').forEach(x=>x.classList.add('tapped'));rv.querySelector('.keyhint').textContent='✔ File complete!';S.stats.answers.push({f:cfg.k,sec:st.decideSec||0,v:st.vOk,t:st.testOk,rsec:st.rsec});save();sfx('pop');if(cfg.onDone)cfg.onDone(F);F.refresh()}})};
+ return F}
+const TRUTHTAG={cause:['Real cause','t-cause'],hidden:['Hidden culprit','t-hid'],chance:['Coincidence / trend','t-chance'],rev:['Reverse cause','t-rev']};
+
+/* ============ MISSION 1: GALLERY DATA ============ */
+const YRS=Array.from({length:10},(_,i)=>2000+i), MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const GAL=[
+ {id:'cage',emoji:'',title:'Nicolas Cage films vs. people drowning in swimming pools',seed:11,r:.67,shape:'wiggle',labels:YRS,A:{n:'Films starring Nicolas Cage',lo:0,hi:4,d:0},B:{n:'Pool drownings (US)',lo:85,hi:135,d:0},truth:'chance',why:'<b>Pure coincidence!</b> There are thousands of things we could measure each year, so by luck some pair will wiggle together. No possible mechanism links movie releases to pool safety, and ten data points is very few.'},
+ {id:'cheese',emoji:'',title:'Cheese eaten per person vs. people tangled in bedsheets',seed:5,r:.94,shape:'trend',labels:YRS,A:{n:'Cheese eaten per person (kg)',lo:13,hi:15.5,d:1},B:{n:'Deaths from bedsheet tangles',lo:320,hi:700,d:0},truth:'chance',why:'Coincidence plus <b>trends</b>. Both numbers crept upward over the same years. Any two things that both rise (or fall) over time will correlate, even with no connection.'},
+ {id:'shark',emoji:'',title:'Ice-cream sales vs. shark attacks',seed:3,r:.9,shape:'season',labels:MON,A:{n:'Ice-cream sales (thousand tubs)',lo:20,hi:200,d:0},B:{n:'Shark attacks per month',lo:0,hi:14,d:0},truth:'hidden',why:'Hot weather and school holidays mean more people buy ice cream AND more people swim in the ocean. The hidden culprit is <b>summer</b>.'},
+ {id:'stork',emoji:'',title:'Number of storks vs. babies born (17 European countries)',seed:21,r:.62,shape:'trend',labels:['Small country',...Array(15).fill(''),'Big country'],n:17,A:{n:'Breeding stork pairs',lo:2,hi:5000,d:0},B:{n:'Babies born per year (thousands)',lo:20,hi:900,d:0},truth:'hidden',why:'Big countries have more land (more storks) <b>and</b> more people (more babies). The hidden culprit is <b>country size</b>. This tongue-in-cheek study was published to teach exactly this lesson.'},
+ {id:'pirate',emoji:'',title:'Number of pirates vs. average global temperature',seed:8,r:-.92,shape:'trend',dec:true,labels:[1820,1840,1860,1880,1900,1920,1940,1960,1980,2000],A:{n:'Number of pirates (est.)',lo:20,hi:40000,d:0},B:{n:'Avg global temperature (°C)',lo:13.8,hi:14.6,d:2},truth:'chance',why:'A famous joke from the Church of the Flying Spaghetti Monster to mock sloppy reasoning. Pirates faded as technology changed; temperature rose from greenhouse gases. <b>Two separate trends</b> that overlapped in time.'},
+ {id:'marg',emoji:'',title:'Margarine eaten vs. the divorce rate in Maine',seed:2,r:.99,shape:'trend',dec:true,labels:YRS,A:{n:'Margarine eaten per person (lbs)',lo:4,hi:8,d:1},B:{n:'Divorce rate in Maine (per 1000)',lo:4.1,hi:5,d:2},truth:'chance',why:'Both fell over the same ten years. A correlation of 0.99 sounds unbeatable, but it is just <b>two declining trends</b>. A huge r does not guarantee a cause!'},
+ {id:'co2',emoji:'',title:'PLOT TWIST: Atmospheric CO₂ vs. global temperature (1960–2020)',real:true,labels:[1960,1970,1980,1990,2000,2010,2020],dataA:[317,326,339,354,369,389,414],dataB:[0,.03,.26,.45,.42,.72,1.02],A:{n:'CO₂ in the air (ppm)'},B:{n:'Temperature change (°C vs 1951–80)'},truth:'cause',why:'Plot twist: <b>this link is real</b>. We trust it because of (1) physics: CO₂ traps heat, shown in labs since the 1850s, (2) the extra carbon has the fingerprint of fossil fuels, (3) the Sun has not brightened, and (4) predictions came true. Mechanism + ruling out culprits + prediction = cause.'}
+];
+const GCOL={A:'#3ee7ff',B:'#ff4fa3'};
+GAL.forEach(c=>{const n=c.n||(c.real?7:10);if(c.real){c.a=c.dataA;c.b=c.dataB}else{const rng=mulberry(c.seed);let x;if(c.shape==='season')x=MON.map((_,i)=>Math.sin((i-3)/12*2*Math.PI)+.12*gauss(rng));else if(c.shape==='trend')x=Array.from({length:n},(_,i)=>(c.dec?-1:1)*(i+gauss(rng)*.9));else x=Array.from({length:n},()=>gauss(rng));const y=pairWithR(x,c.r,rng);c.a=scaleTo(zs(x),c.A.lo,c.A.hi,c.A.d);c.b=scaleTo(y,c.B.lo,c.B.hi,c.B.d)}c.rr=corr(c.a,c.b)});
+function drawGal(c,cv,p,hi){const k=ctx2(cv);if(!k)return;const{ctx,w,h}=k;ctx.clearRect(0,0,w,h);const L=62,R=62,T=22,B=34,iw=w-L-R,ih=h-T-B;ctx.font='12px Trebuchet MS';ctx.strokeStyle='#ffffff14';for(let i=0;i<=4;i++){const y=T+ih*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke()}
+ const n=c.a.length,mn=a=>Math.min(...a),mx=a=>Math.max(...a);
+ if(hi!=null&&hi>=0){const x=L+iw*hi/(n-1);ctx.setLineDash([5,5]);ctx.strokeStyle='#ffd23f';ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ih);ctx.stroke();ctx.setLineDash([])}
+ const line=(arr,col,side)=>{const lo=mn(arr),hiv=mx(arr);const pts=arr.map((v,i)=>[L+iw*i/(n-1),T+ih-(v-lo)/(hiv-lo||1)*ih]);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();const lim=1+(n-1)*p;pts.forEach((q,i)=>{if(i<=lim){i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])}});ctx.stroke();ctx.fillStyle=col;pts.forEach((q,i)=>{if(i<=lim){ctx.beginPath();ctx.arc(q[0],q[1],i===hi?8:4,0,7);ctx.fill()}});ctx.textAlign=side?'left':'right';const dp=arr===c.a?(c.A.d||0):(c.B.d||0);const f=v=>c.real?(arr===c.a?v.toFixed(0):v.toFixed(2)):(+v).toFixed(dp);ctx.fillText(f(hiv),side?w-R+8:L-8,T+4);ctx.fillText(f(lo),side?w-R+8:L-8,T+ih)};
+ line(c.a,GCOL.A,false);line(c.b,GCOL.B,true);
+ ctx.fillStyle='#b9aee6';ctx.textAlign='center';[0,Math.floor((n-1)/2),n-1].forEach(i=>{if(c.labels[i]!==''&&c.labels[i]!==undefined)ctx.fillText(c.labels[i],L+iw*i/(n-1),h-12)});
+ ctx.textAlign='left';ctx.fillStyle=GCOL.A;ctx.font='bold 13px Trebuchet MS';ctx.fillText('━ '+c.A.n,L,14);ctx.fillStyle=GCOL.B;ctx.textAlign='right';ctx.fillText(c.B.n+' ━',w-R,14)}
+const GF=makeFlow({k:'g',box:'#galBox',items:GAL,minMs:6000,opts:[['cause','A real cause'],['hidden','A hidden culprit'],['chance','Coincidence or just trends']],ask:'What is really going on?',title:c=>c.emoji+' '+c.title,truth:c=>c.truth,why:c=>c.why,
+ need:(it,st)=>{const n=it.a.length,m=[];if(!st.ins.has(0))m.push('tap the FIRST point (far left)');if(!st.ins.has(n-1))m.push('tap the LAST point (far right)');if(st.ins.size<3)m.push('inspect one more point in the middle');return m},
+ mount:(c,st,box,upd)=>{box.innerHTML=`<canvas style="height:230px"></canvas><div class="tip">Tap the chart: compare the FIRST and LAST points, plus one in the middle</div><div class="row"><span class="chip big">r = <span class="${c.rr>=0?'pos':'neg'}">${fmt(c.rr)}</span></span><span class="chip big">R² = ${(c.rr*c.rr).toFixed(2)}</span><span class="note">r = how tightly the two lines match</span><span class="note">${c.real?'(rounded real-world values)':'(illustrative data)'}</span></div>`;const cv=box.querySelector('canvas'),tip=box.querySelector('.tip');const draw=p=>drawGal(c,cv,p,st.hi);setTimeout(()=>animate(700,draw),0);
+  const pick=e=>{const b=cv.getBoundingClientRect(),L=62,R=62,iw=b.width-L-R,n=c.a.length;const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-b.left-L)/iw*(n-1))));st.hi=i;st.ins.add(i);const lab=c.labels[i]!==''?c.labels[i]:'point '+(i+1);tip.textContent=`${lab}: ${c.A.n} = ${c.a[i]}  |  ${c.B.n} = ${c.b[i]}   (${st.ins.size} inspected)`;draw(1);upd()};
+  cv.addEventListener('pointerdown',pick);cv.addEventListener('pointermove',e=>{if(e.buttons)pick(e)});if(st.hi!=null)setTimeout(()=>draw(1),50)},
+ onDone:F=>{if(F.done()>=GAL.length)badge('coin')}});
+QUEST.gal=[{t:()=>`Solve 5 of the 7 files (${Math.min(5,GF.done())}/5)`,ok:()=>GF.done()>=5}];
+onShow.gal=()=>GF.render();
+
+/* ============ MISSION 2: GUESS R ============ */
+const GR={round:0,total:0,pts:[],r:0,locked:false,moved:false,t0:0};
+const GTARGETS=[.95,.8,.6,.4,.2,0,-.2,-.4,-.6,-.8,-.95];
+function grNew(){GR.locked=false;GR.moved=false;GR.t0=Date.now();GR.r=Math.max(-.97,Math.min(.97,GTARGETS[Math.floor(Math.random()*GTARGETS.length)]+(Math.random()-.5)*.1));const x=Array.from({length:40},()=>gauss());const y=pairWithR(x,GR.r);GR.pts=x.map((v,i)=>[v,y[i]]);$('#grSl').value=0;$('#grVal').textContent='0.00';$('#grSl').disabled=false;$('#grGo').style.display='';$('#grNext').style.display='none';$('#grRev').classList.remove('on');$('#grRound').textContent=`Round ${GR.round+1} / 6`;$('#grScore').textContent='Score '+GR.total;drawGr(false)}
+function drawGr(reveal){const k=ctx2($('#grCv'));if(!k)return;const{ctx,w,h}=k;ctx.clearRect(0,0,w,h);const P=26;ctx.strokeStyle='#ffffff30';ctx.beginPath();ctx.moveTo(P,P/2);ctx.lineTo(P,h-P);ctx.lineTo(w-P/2,h-P);ctx.stroke();ctx.fillStyle='#b9aee6';ctx.font='12px Trebuchet MS';ctx.fillText('X',w-P,h-8);ctx.fillText('Y',6,P);const sx=v=>P+10+(v+3.2)/6.4*(w-2*P-10),sy=v=>h-P-10-(v+3.2)/6.4*(h-2*P-10);
+ if(reveal){const xs=GR.pts.map(p=>p[0]),ys=GR.pts.map(p=>p[1]),L=linreg(xs,ys);ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(-3),sy(L.m*-3+L.b));ctx.lineTo(sx(3),sy(L.m*3+L.b));ctx.stroke()}
+ GR.pts.forEach(p=>{ctx.fillStyle='#3ee7ff';ctx.beginPath();ctx.arc(sx(p[0]),sy(p[1]),5,0,7);ctx.fill();ctx.strokeStyle='#0a0620';ctx.lineWidth=1;ctx.stroke()})}
+$('#grSl').oninput=e=>{GR.moved=true;$('#grVal').textContent=(e.target.value/100).toFixed(2)};
+$('#grGo').onclick=()=>{if(GR.locked)return;if(!GR.moved&&!S.teacher){toast('Move the slider first. What do YOU think r is?');sfx('bad');return}if(Date.now()-GR.t0<3500&&!S.teacher){toast('Look at the dots a bit longer. Uphill, downhill or flat?');sfx('bad');return}
+ GR.locked=true;const g=$('#grSl').value/100,actual=corr(GR.pts.map(p=>p[0]),GR.pts.map(p=>p[1])),err=Math.abs(g-actual);const pts=err<.05?30:err<.1?20:err<.2?10:2;GR.total+=pts;$('#grScore').textContent='Score '+GR.total;if(err<.03)badge('sniper');
+ const msg=err<.05?'BULLSEYE!':err<.1?'So close!':err<.2?'Not bad':'A bit off';sfx(err<.1?'ok':'bad');if(err<.05)confetti(60);
+ $('#grRev').innerHTML=`<b>${msg}</b> +${pts} pts<br>Your guess: <b>${fmt(g)}</b> · Actual r: <b>${fmt(actual)}</b><br>R² = <b>${(actual*actual).toFixed(2)}</b> (${Math.round(actual*actual*100)}% of Y's wiggle accounted for by X)`;$('#grRev').classList.add('on');$('#grSl').disabled=true;$('#grGo').style.display='none';$('#grNext').style.display='';$('#grNext').textContent=GR.round===5?'Finish':'Next ▶';drawGr(true)};
+$('#grNext').onclick=()=>{if(GR.round===5&&GR.locked){SS.guessDone=true;const r=GR.total>=150?'Correlation wizard!':GR.total>=100?'Sharp eyes!':'Keep practising!';$('#grRev').innerHTML=`<b>Game over!</b> Final score: ${GR.total} / 180<br>${r}`;addXP(Math.round(GR.total/3));confetti(100);GR.round=0;GR.total=0;GR.locked=true;$('#grNext').style.display='none';$('#grGo').style.display='';$('#grGo').textContent='Play again';$('#grGo').onclick=()=>{$('#grGo').textContent='Lock it in';$('#grGo').onclick=grGoOrig;grNew()}}else{GR.round++;grNew()}};
+const grGoOrig=$('#grGo').onclick;
+QUEST.guess=[{t:()=>`Play all 6 rounds (${SS.guessDone?6:Math.min(6,GR.round+(GR.locked?1:0))}/6)`,ok:()=>SS.guessDone}];
+onShow.guess=()=>{if(!GR.pts.length)grNew();else drawGr(GR.locked)};
+
+/* ============ MISSION 3: R2 LAB ============ */
+const LAB={pts:[],drag:-1,X:20,Y:14,viewed:new Set(),adds:0,usedOut:false,usedSq:false};
+const ANS=[[[10,8,13,9,11,14,6,4,12,7,5],[8.04,6.95,7.58,8.81,8.33,9.96,7.24,4.26,10.84,4.82,5.68]],[[10,8,13,9,11,14,6,4,12,7,5],[9.14,8.14,8.74,8.77,9.26,8.10,6.13,3.10,9.13,7.26,4.74]],[[10,8,13,9,11,14,6,4,12,7,5],[7.46,6.77,12.74,7.11,7.81,8.84,6.08,5.39,8.15,6.42,5.73]],[[8,8,8,8,8,8,8,19,8,8,8],[6.58,5.76,7.71,8.84,8.47,7.04,5.25,12.50,5.56,7.91,6.89]]];
+const ANOTE=['<b>Set I</b>: a normal scatter. r ≈ 0.82.','<b>Set II</b>: a perfect curve! Same r, wrong shape for a line.','<b>Set III</b>: a tidy line plus ONE outlier. Same r!','<b>Set IV</b>: every X is 8 except one lonely point creating the whole "link". Same r!'];
+function labGen(kind){const n=kind==='none'?22:18,x=Array.from({length:n},()=>gauss());const r={pos:.95,neg:-.95,weak:.4,none:0}[kind];const y=pairWithR(x,r);LAB.pts=x.map((v,i)=>[Math.max(.4,Math.min(19.6,10+3.2*v)),Math.max(.4,Math.min(13.6,7+2.3*y[i]))]);labDraw()}
+const labPx=(w,h)=>({sx:v=>34+v/LAB.X*(w-68),sy:v=>h-34-v/LAB.Y*(h-68),ix:p=>(p-34)/(w-68)*LAB.X,iy:p=>(h-34-p)/(h-68)*LAB.Y});
+function labDraw(){const cv=$('#labCv'),k=ctx2(cv);if(!k)return;const{ctx,w,h}=k,t=labPx(w,h);ctx.clearRect(0,0,w,h);ctx.strokeStyle='#ffffff12';ctx.fillStyle='#8f84c4';ctx.font='11px Trebuchet MS';for(let i=0;i<=20;i+=5){ctx.beginPath();ctx.moveTo(t.sx(i),34);ctx.lineTo(t.sx(i),h-34);ctx.stroke();ctx.textAlign='center';ctx.fillText(i,t.sx(i),h-18)}for(let j=0;j<=14;j+=2){ctx.beginPath();ctx.moveTo(34,t.sy(j));ctx.lineTo(w-34,t.sy(j));ctx.stroke();ctx.textAlign='right';ctx.fillText(j,28,t.sy(j)+4)}
+ const P=LAB.pts,n=P.length,mode=$('#labSq').value;let r=0,r2=0,L=null,ssm=0,ssl=0;
+ if(n>=3){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);r=corr(xs,ys);L=linreg(xs,ys);const my=mean(ys);ssm=ys.reduce((s,v)=>s+(v-my)**2,0);ssl=P.reduce((s,p)=>s+(p[1]-(L.m*p[0]+L.b))**2,0);r2=ssm?1-ssl/ssm:0;
+  if(mode!=='none')P.forEach(p=>{const pred=mode==='mean'?my:L.m*p[0]+L.b;const d=t.sy(p[1])-t.sy(pred),side=Math.abs(d);ctx.fillStyle=mode==='mean'?'#ff8a3d44':'#b6ff3b44';ctx.strokeStyle=mode==='mean'?'#ff8a3d':'#b6ff3b';ctx.lineWidth=1;ctx.fillRect(t.sx(p[0]),Math.min(t.sy(p[1]),t.sy(pred)),side,side);ctx.strokeRect(t.sx(p[0]),Math.min(t.sy(p[1]),t.sy(pred)),side,side)});
+  ctx.setLineDash([7,6]);ctx.strokeStyle='#ff8a3d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(34,t.sy(my));ctx.lineTo(w-34,t.sy(my));ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#b6ff3b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(t.sx(0),t.sy(L.b));ctx.lineTo(t.sx(20),t.sy(L.m*20+L.b));ctx.stroke()}
+ P.forEach(p=>{ctx.fillStyle='#3ee7ff';ctx.beginPath();ctx.arc(t.sx(p[0]),t.sy(p[1]),6,0,7);ctx.fill();ctx.strokeStyle='#0a0620';ctx.lineWidth=2;ctx.stroke()});
+ ctx.textAlign='left';ctx.font='bold 12px Trebuchet MS';ctx.fillStyle='#b6ff3b';ctx.fillText('━ best-fit line',40,18);ctx.fillStyle='#ff8a3d';ctx.fillText('┅ average of Y',150,18);
+ if(n<3){$('#labR2').textContent='R² = –';$('#labR').textContent='r = –';$('#pizza').style.background='conic-gradient(#ffd23f 0 0deg,#a6192e 0 360deg)';$('#labTxt').textContent='Click the graph to add at least 3 dots, or pick a preset.';$('#labSSE').innerHTML='';return}
+ $('#labR2').textContent='R² = '+r2.toFixed(2);$('#labR').innerHTML='r = <span class="'+(r>=0?'pos':'neg')+'">'+fmt(r)+'</span>';$('#pizza').style.background=`conic-gradient(#ffd23f 0 ${r2*360}deg,#a6192e 0 360deg)`;
+ const pc=Math.round(r2*100);const txt=pc>=80?`Very strong link: X accounts for ${pc}% of Y's ups and downs.`:pc>=50?`Decent link: ${pc}% accounted for.`:pc>=20?`Weak link: only ${pc}%.`:`Basically nothing: ${pc}%.`;
+ $('#labTxt').innerHTML=txt;const mxs=Math.max(ssm,ssl,1e-9);$('#labSSE').innerHTML=`<div class="bars"><div class="b"><span class="n">Guess the average</span><div class="t"><i style="width:${ssm/mxs*100}%;background:var(--orange)">${ssm.toFixed(1)}</i></div></div><div class="b"><span class="n">Best-fit line</span><div class="t"><i style="width:${Math.max(3,ssl/mxs*100)}%;background:var(--lime)">${ssl.toFixed(1)}</i></div></div></div><p class="note">The line removes <b>${pc}%</b> of the squared misses. That is R².</p>`}
+(function(){const cv=$('#labCv');const pos=e=>{const b=cv.getBoundingClientRect(),t=labPx(b.width,b.height);return{x:t.ix(e.clientX-b.left),y:t.iy(e.clientY-b.top),px:e.clientX-b.left,py:e.clientY-b.top,t}};
+ const near=(q,rad)=>{let bi=-1,bd=rad;LAB.pts.forEach((p,i)=>{const d=Math.hypot(q.t.sx(p[0])-q.px,q.t.sy(p[1])-q.py);if(d<bd){bd=d;bi=i}});return bi};
+ cv.addEventListener('pointerdown',e=>{const q=pos(e),i=near(q,14);if($('#labErase').checked){if(i>=0){LAB.pts.splice(i,1);labDraw()}return}if(i>=0){LAB.drag=i;cv.setPointerCapture(e.pointerId)}else if(q.x>=0&&q.x<=LAB.X&&q.y>=0&&q.y<=LAB.Y){LAB.pts.push([q.x,q.y]);LAB.adds++;sfx('pop');labDraw()}});
+ cv.addEventListener('pointermove',e=>{if(LAB.drag<0)return;const q=pos(e);LAB.pts[LAB.drag]=[Math.max(0,Math.min(LAB.X,q.x)),Math.max(0,Math.min(LAB.Y,q.y))];labDraw()});
+ cv.addEventListener('pointerup',()=>LAB.drag=-1);cv.addEventListener('contextmenu',e=>{e.preventDefault();const q=pos(e),i=near(q,14);if(i>=0){LAB.pts.splice(i,1);labDraw()}})})();
+$$('[data-p]').forEach(b=>b.onclick=()=>labGen(b.dataset.p));
+$$('[data-a]').forEach(b=>b.onclick=()=>{const i=+b.dataset.a;LAB.pts=ANS[i][0].map((x,j)=>[x,ANS[i][1][j]]);LAB.viewed.add(i);$('#ansNote').innerHTML=`${ANOTE[i]} <br>Viewed ${LAB.viewed.size} of 4. Same r, same line, totally different data. <b>Always plot your data!</b>`;if(LAB.viewed.size===4)badge('pizza');labDraw()});
+$('#labOut').onclick=()=>{LAB.pts.push(Math.random()<.5?[18.5,1.2]:[1.5,12.8]);LAB.usedOut=true;sfx('bad');labDraw();toast('One outlier! Watch r and R² swing.')};
+$('#labClear').onclick=()=>{LAB.pts=[];labDraw()};
+$('#labSq').onchange=()=>{if($('#labSq').value!=='none')LAB.usedSq=true;labDraw()};
+QUEST.lab=[{t:()=>`Add 3 dots of your own (${Math.min(3,LAB.adds)}/3)`,ok:()=>LAB.adds>=3},{t:()=>'Press Add outlier',ok:()=>LAB.usedOut},{t:()=>'Show a "misses" view',ok:()=>LAB.usedSq},{t:()=>`Try 2 Anscombe sets (${Math.min(2,LAB.viewed.size)}/2)`,ok:()=>LAB.viewed.size>=2}];
+onShow.lab=()=>{if(!LAB.pts.length&&!LAB.init){LAB.init=1;labGen('pos')}else labDraw()};
+
+/* ============ MISSION 4: HIDDEN CULPRIT ============ */
+const HSC=[{n:'Ice cream vs drownings',x:'Ice-cream sales',y:'Drownings',h:'Temperature',hl:'Cold ',hh:'Scorching '},{n:'Shoe size vs reading score',x:'Shoe size',y:'Reading score',h:'Age',hl:'Age 5',hh:'Age 12'},{n:'Firefighters vs fire damage',x:'Firefighters sent',y:'Damage ($)',h:'Size of fire',hl:'Tiny',hh:'Massive'},{n:'Yellow fingers vs lung disease',x:'Yellow-stained fingers',y:'Lung disease',h:'Smoking',hl:'Never',hh:'40 a day'}];
+const HS={sc:0,s:.8,d:0,rev:false,lock:false,band:50,base:null,q:{locked:false,vanish:false,survive:false}};
+HSC.forEach((s,i)=>$('#hidScen').insertAdjacentHTML('beforeend',`<option value="${i}">${s.n}</option>`));
+mountPredict('pr-hid','hid','When we <b>hold the hidden factor steady</b>, what will happen to the link between the two things?',[['vanish','It will vanish'],['same','Stay about the same'],['stronger','Get stronger']]);
+function hsRoll(){const n=220;HS.base={h:zs(Array.from({length:n},()=>gauss())),e1:Array.from({length:n},()=>gauss()),e2:Array.from({length:n},()=>gauss())}}
+function hsCalc(){if(!HS.base)hsRoll();const b=HS.base,s=HS.s,n=b.h.length;const x=b.h.map((v,i)=>Math.sqrt(s)*v+Math.sqrt(1-s)*b.e1[i]);const y0=b.h.map((v,i)=>Math.sqrt(s)*v+Math.sqrt(1-s)*b.e2[i]+HS.d*x[i]);const order=b.h.map((v,i)=>[v,i]).sort((a,c)=>a[0]-c[0]);const pct=new Array(n);order.forEach((o,r)=>pct[o[1]]=r/(n-1));return{x:zs(x),y:zs(y0),pct}}
+function hsDraw(){const k=ctx2($('#hidCv'));if(!k)return;const{ctx,w,h}=k,D=hsCalc(),sc=HSC[HS.sc],P=30;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#ffffff30';ctx.beginPath();ctx.moveTo(P,10);ctx.lineTo(P,h-P);ctx.lineTo(w-10,h-P);ctx.stroke();ctx.fillStyle='#b9aee6';ctx.font='12px Trebuchet MS';ctx.textAlign='right';ctx.fillText(sc.x+' →',w-12,h-10);ctx.save();ctx.translate(14,h-P-4);ctx.rotate(-Math.PI/2);ctx.textAlign='left';ctx.fillText(sc.y+' →',0,0);ctx.restore();
+ const sx=v=>P+14+(v+3.3)/6.6*(w-P-28),sy=v=>h-P-14-(v+3.3)/6.6*(h-P-28),n=D.x.length,lo=(HS.band-10)/100,hi=(HS.band+10)/100;const inb=i=>D.pct[i]>=lo&&D.pct[i]<=hi;
+ for(let i=0;i<n;i++){const dim=HS.lock&&!inb(i);ctx.globalAlpha=dim?.1:.9;ctx.fillStyle=HS.rev?`hsl(${220-D.pct[i]*220},90%,58%)`:'#cfc7ff';ctx.beginPath();ctx.arc(sx(D.x[i]),sy(D.y[i]),4.5,0,7);ctx.fill()}ctx.globalAlpha=1;
+ const line=(xs,ys,col,dash)=>{const L=linreg(xs,ys);ctx.setLineDash(dash);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(-3),sy(L.m*-3+L.b));ctx.lineTo(sx(3),sy(L.m*3+L.b));ctx.stroke();ctx.setLineDash([])};
+ const r=corr(D.x,D.y);line(D.x,D.y,'#ffd23f',HS.lock?[6,6]:[]);$('#hidR').innerHTML='Overall r = <span class="'+(r>=0?'pos':'neg')+'">'+fmt(r)+'</span>';
+ const rb$=$('#hidRb');let msg='';
+ if(HS.lock){const ix=[],iy=[];for(let i=0;i<n;i++)if(inb(i)){ix.push(D.x[i]);iy.push(D.y[i])}const rb=corr(ix,iy);line(ix,iy,'#b6ff3b',[]);rb$.style.display='';rb$.innerHTML=`Factor held steady: r = <span class="${rb>=0?'pos':'neg'}">${fmt(rb)}</span> (${ix.length} dots)`;
+  const outcome=Math.abs(rb)<.5*Math.abs(r)?'vanish':'same';
+  if(Math.abs(rb)<.25&&r>.5){msg=`<div class="good">POOF! The link vanished once ${sc.h.toLowerCase()} was held steady. ${sc.h} was the hidden culprit.</div>`;HS.q.vanish=true;badge('ghost')}else if(rb>.4){msg=`<div class="warn">The link survives with ${sc.h.toLowerCase()} fixed, so there is a <b>real direct effect</b> too.</div>`;if(HS.d>0)HS.q.survive=true}else msg=`<div class="note">Slide the bar to try other slices of ${sc.h.toLowerCase()}.</div>`;
+  if(PRED.hid)msg+=resolvePred('hid',outcome,outcome==='vanish'?'The link vanished.':'The link mostly stayed.',true)}
+ else{rb$.style.display='none';msg=HS.s>.4?`<div class="warn">Looks like a strong link! Is ${sc.x.toLowerCase()} really driving ${sc.y.toLowerCase()}? Hold the hidden factor steady to find out.</div>`:'<div class="note">A weak culprit gives little link. Crank its power up!</div>'}
+ $('#hidMsg').innerHTML=msg;
+ if(HS.rev){ctx.fillStyle='#fff';ctx.textAlign='left';ctx.font='bold 12px Trebuchet MS';ctx.fillText(''+sc.h+':  '+sc.hl+' → '+sc.hh,P+8,22)}}
+function hsUI(){$('#hidSv').textContent=Math.round(HS.s*100);$('#hidDv').textContent=HS.d.toFixed(2);$('#hidBv').textContent=`(${HS.band-10}th to ${HS.band+10}th percentile)`;$('#hidLock').textContent=HS.lock?'Release it':'Hold it steady';$('#hidBandWrap').style.display=HS.lock?'':'none';$('#hidRev').textContent=HS.rev?'Hide colours':'Show colours';hsDraw()}
+$('#hidScen').onchange=e=>{HS.sc=+e.target.value;hsUI()};$('#hidS').oninput=e=>{HS.s=e.target.value/100;hsUI()};$('#hidD').oninput=e=>{HS.d=e.target.value/100;hsUI()};$('#hidB').oninput=e=>{HS.band=+e.target.value;hsUI()};
+$('#hidRev').onclick=()=>{HS.rev=!HS.rev;hsUI()};$('#hidLock').onclick=()=>{if(!HS.lock&&!needPred('hid','pr-hid'))return;HS.lock=!HS.lock;if(HS.lock){HS.q.locked=true;HS.rev=true}hsUI()};$('#hidReroll').onclick=()=>{hsRoll();hsUI()};
+QUEST.hid=[{t:()=>'Predict, then hold the hidden factor steady',ok:()=>HS.q.locked},{t:()=>'Make a link vanish (power 50%+, direct cause 0)',ok:()=>HS.q.vanish},{t:()=>'Add a real direct cause and keep the link alive ',ok:()=>HS.q.survive}];
+onShow.hid=()=>{if(!HS.base)hsRoll();hsUI()};
+
+/* ============ MISSION 5: CASE FILES ============ */
+const CASES=[
+ {id:'chol',e:'',t:'The Broad Street Pump (London, 1854)',s:'Hundreds are dying of cholera around Broad Street. Is the water pump to blame?',a:'Drinking from the pump',b:'Catching cholera',clues:['Most victims lived within a few streets of the pump.','Workers at a nearby brewery drank beer and had their own well. Almost none got sick.','Doctors of the day believed cholera came from "bad air".'],truth:'cause',why:'Snow found the pump sat near a leaking cesspit (yes, poo-water). <b>Exceptions that fit</b> (the brewery workers), a map of the pattern, and the outbreak fading after the handle was removed all pointed to the pump. Bacteria were proven to be the mechanism decades later.'},
+ {id:'hosp',e:'',t:'Hospitals Are Deadly!',s:'Hospital patients are far more likely to die than people at home. Are hospitals deadly?',a:'Going to hospital',b:'Dying',clues:['People in hospital are much more likely to die this year than people at home.','Most people go to hospital because they are already very sick or badly hurt.','Healthy people rarely end up on a hospital ward.'],truth:'hidden',why:'The hidden culprit is <b>being seriously ill or injured</b>. It sends people to hospital AND raises the chance of dying.'},
+ {id:'shoe',e:'',t:'Big Feet, Big Brains?',s:'Kids with bigger shoe sizes get higher reading scores.',a:'Shoe size',b:'Reading score',clues:['Bigger-footed kids score higher on reading tests.','The data covers every year from Year 1 to Year 6.','Older kids have had more years of reading lessons.'],truth:'hidden',why:'<b>Age!</b> Older kids have bigger feet and more reading practice. Compare kids of the same age and the link vanishes.'},
+ {id:'wash',e:'',t:'Wash Your Hands! (Vienna, 1847)',s:'Mothers on the doctors\' ward keep dying of "childbed fever". Why?',a:'Doctors not washing hands after autopsies',b:'Mothers dying of fever',clues:['On the doctors\' ward about 1 in 10 new mothers died. On the midwives\' ward, far fewer.','The doctors often came straight from handling dead bodies.','After Dr Semmelweis ordered handwashing, deaths on the doctors\' ward fell to about 2%.'],truth:'cause',why:'Changing A made B change. This was an <b>intervention</b>, a mini experiment. Germ theory (the mechanism) arrived years later, and many doctors rejected the evidence.'},
+ {id:'yell',e:'',t:'The Yellow Finger Mystery',s:'People with yellow fingers get lung cancer more often. Are yellow fingers deadly?',a:'Yellow fingers',b:'Lung cancer',clues:['Yellow-fingered people have more lung cancer.','Nobody has ever caught cancer by staining their fingers.','What stains fingers yellow? Tar from cigarettes.'],truth:'hidden',why:'The hidden culprit is <b>smoking</b>. It stains fingers AND damages lungs.'},
+ {id:'smok',e:'',t:'The Tobacco Company\'s Excuse',s:'Smokers get lung cancer far more often. Tobacco companies said "correlation isn\'t causation".',a:'Smoking',b:'Lung cancer',clues:['Heavy smokers get lung cancer many times more often than non-smokers.','The more cigarettes per day, the higher the risk. Quit, and the risk falls.','Tar contains chemicals that cause cancer in lab animals.'],truth:'cause',why:'Evidence piled up: <b>dose-response</b>, a known <b>mechanism</b>, the same result in many countries, and risk dropping after quitting. "Correlation isn\'t causation" is not a free pass to ignore strong evidence!'},
+ {id:'cops',e:'',t:'Cops Cause Crime?',s:'Cities with more police have more crime. Do police cause crime?',a:'Number of police',b:'Amount of crime',clues:['Cities with more police have more crime.','City leaders usually hire extra police AFTER crime goes up.','Big cities have more of everything, including police and crime.'],truth:'rev',why:'Crime pushes cities to <b>hire more police</b>, so the arrow points backwards (city size matters too). Check the timing: does crime rise before the hiring?'},
+ {id:'shoeh',e:'',t:'The Shoes-On Headache',s:'People who sleep in their shoes often wake up with a headache.',a:'Sleeping in shoes',b:'Morning headache',clues:['Shoes-on sleepers wake with a headache.','Who falls asleep with shoes on? People who got home late and exhausted...','...often after a big night out drinking.'],truth:'hidden',why:'The hidden culprit: a <b>big night out</b>. Too much drinking leads to shoes-on sleeping AND a hangover.'},
+ {id:'moon',e:'',t:'Werewolf Hour',s:'ER nurses swear full-moon nights are wild. Werewolf hour?',a:'Full moon',b:'Crazy ER nights',clues:['Nurses say full-moon nights are wilder.','Researchers counted thousands of ER admissions across many months.','We remember the weird nights that match, and forget the ones that don\'t.'],truth:'chance',why:'When researchers actually <b>counted</b>, they found no reliable full-moon effect. We remember the matches and forget the misses. That is an illusion, not a link.'},
+ {id:'ants',e:'',t:'Zombie Ants!',s:'Rainforest ants are found dead, jaws clamped to leaves, full of fungus.',a:'Infection with the fungus',b:'Ants biting leaves and dying',clues:['Dead ants clamped to leaves at the same height and time of day.','Their bodies are full of a fungus.','Scientists infected healthy ants in the lab. The same zombie behaviour appeared.'],truth:'cause',why:'Totally real! The <i>Ophiocordyceps</i> fungus hijacks the ant. Scientists confirmed it with <b>experiments</b> and have studied the chemicals involved (the mechanism).'},
+ {id:'co2',e:'',t:'The Warming Planet',s:'CO₂ and global temperature have both climbed for 60 years.',a:'Rising CO₂',b:'Rising global temperature',clues:['CO₂ and temperature both climbed for 60 years.','CO₂ traps heat. Shown in lab experiments since the 1850s.','The Sun\'s output has not risen, and the extra carbon matches burned fossil fuels.'],truth:'cause',why:'Many tests passed: <b>physics</b>, <b>fingerprinting</b> of the carbon, <b>ruling out culprits</b> like the Sun, and predictions that came true.'},
+ {id:'hat',e:'',t:'Sniffle Season',s:'Kids who wear woolly hats catch more colds than kids who don\'t.',a:'Wearing a woolly hat',b:'Catching a cold',clues:['Hat-wearing kids catch more colds.','Colds are spread by viruses when lots of people cluster indoors.','Winter means cold weather, hats, AND crowded classrooms.'],truth:'hidden',why:'<b>Winter!</b> Hat-wearers are the kids at school in cold months when everyone swaps germs indoors. Hats don\'t cause colds.'}
+];
+const CF=makeFlow({k:'c',box:'#caseBox',items:CASES,minMs:8000,opts:[['cause','A really causes B'],['rev','B causes A (reverse)'],['hidden','A hidden third factor causes both'],['chance','Coincidence or illusion']],ask:'What explains the link?',title:c=>c.e+' '+c.t,truth:c=>c.truth,why:c=>c.why,
+ need:(it,st)=>st.open.size<2?[`open ${2-st.open.size} more clue card${2-st.open.size>1?'s':''}`]:[],
+ mount:(c,st,box,upd)=>{box.innerHTML=`<p class="story">${c.s}</p><div class="row"><span class="chip big">A: ${c.a}</span><span class="chip">goes with</span><span class="chip big">B: ${c.b}</span></div><div class="clues">${c.clues.map((x,i)=>`<button class="clue ${st.open.has(i)?'open':''}" data-i="${i}">${st.open.has(i)?x:`Clue ${i+1}<span>tap to open</span>`}</button>`).join('')}</div>`;
+  box.querySelectorAll('.clue').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;st.open.add(i);b.classList.add('open');b.innerHTML=c.clues[i];sfx('pop');upd()})},
+ onDone:F=>{if(F.done()>=CASES.length)badge('case')}});
+QUEST.cases=[{t:()=>`Solve 8 of the 12 files (${Math.min(8,CF.done())}/8)`,ok:()=>CF.done()>=8}];
+onShow.cases=()=>CF.render();
+
+/* ============ MISSION 6: FISHING ============ */
+const NAMES=['cat videos watched','pickle sales','socks lost in the wash','homework excuses','bubble-tea orders','canteen pie sales','burps per lesson','dance trends','wombat sightings','umbrella sales','Wi-Fi outages','puddles on the oval','pigeons on the roof','garlic bread eaten','lone thongs found on the road','traffic cones stolen','spiders in the shed','bin-chicken sightings','glitter sold','squeaky-chair complaints','inflatable pool toys','sausage sizzles held','hats left on the bus','lost phone chargers','Netflix hours','jelly bean orders','mouldy sandwiches','yawns per class','rubber duck sales','goldfish funerals','sneezes per day','ukulele lessons','muddy school shoes','dad jokes told','leaky pens','toilet-paper rolls used','lizards on the fence','group-chat notifications','slime sold','loose teeth'];
+let fishData=null;const FQ={fished:0,big:false,sim:false};
+mountPredict('pr-fish','fish','We make 20 sets of <b>totally random</b> numbers and search every pair. Will the best pair beat <b>r = 0.7</b>?',[['yes','✔ Yes, flukes can be that strong'],['no','✗ No, random numbers won\'t match that well']]);
+function fish(K,n){const names=shuffle(NAMES).slice(0,K),v=names.map(()=>Array.from({length:n},()=>gauss()));let best={r:0};for(let i=0;i<K;i++)for(let j=i+1;j<K;j++){const r=corr(v[i],v[j]);if(Math.abs(r)>Math.abs(best.r))best={r,i,j}}return{names,v,best,K,n}}
+function fishDraw(){const k=ctx2($('#fishCv'));if(!k)return;if(!fishData){k.ctx.clearRect(0,0,k.w,k.h);return}const{ctx,w,h}=k,F=fishData,P=30;ctx.clearRect(0,0,w,h);const x=F.v[F.best.i],y=F.v[F.best.j];const sx=v=>P+10+(v+3)/6*(w-P-24),sy=v=>h-P-10-(v+3)/6*(h-P-24);ctx.strokeStyle='#ffffff30';ctx.beginPath();ctx.moveTo(P,8);ctx.lineTo(P,h-P);ctx.lineTo(w-8,h-P);ctx.stroke();ctx.fillStyle='#b9aee6';ctx.font='12px Trebuchet MS';ctx.textAlign='right';ctx.fillText(F.names[F.best.i]+' →',w-10,h-10);ctx.save();ctx.translate(14,h-P-6);ctx.rotate(-Math.PI/2);ctx.textAlign='left';ctx.fillText(F.names[F.best.j]+' →',0,0);ctx.restore();
+ const L=linreg(x,y);ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(-3),sy(L.m*-3+L.b));ctx.lineTo(sx(3),sy(L.m*3+L.b));ctx.stroke();x.forEach((v,i)=>{ctx.fillStyle='#ff4fa3';ctx.beginPath();ctx.arc(sx(v),sy(y[i]),6,0,7);ctx.fill()})}
+function fishGo(){if(!needPred('fish','pr-fish'))return;const K=+$('#fishK').value,n=+$('#fishN').value;fishData=fish(K,n);const F=fishData,b=F.best,pairs=K*(K-1)/2;FQ.fished++;if(Math.abs(b.r)>=.8)FQ.big=true;$('#fishNews').innerHTML=`BREAKING: Scientists find that more <u>${F.names[b.i]}</u> goes with ${b.r>0?'more':'fewer'} <u>${F.names[b.j]}</u>!<small>THE DAILY FLUKE · "A study of ${n} observations found a ${Math.abs(b.r)>.8?'staggering':'notable'} link"</small>`;$('#fishR').innerHTML=`r = ${fmt(b.r)} · R² = ${(b.r*b.r).toFixed(2)}`;$('#fishPairs').textContent=`${pairs.toLocaleString()} pair${pairs===1?'':'s'} searched`;sfx(Math.abs(b.r)>.8?'ok':'pop');if(Math.abs(b.r)>.9){badge('fisher');confetti(60)}
+ $('#fishStats').innerHTML=`<div class="warn">Every number here was random. This "discovery" is 100% fluke: you searched ${pairs.toLocaleString()} pairs and kept the best.</div>`+resolvePred('fish',Math.abs(b.r)>=.7?'yes':'no',Math.abs(b.r)>=.7?'Yes, a random fluke beat 0.7.':'This time the best fluke stayed under 0.7. Try fewer data points!');fishDraw()}
+$('#fishGo').onclick=fishGo;
+$('#fishSim').onclick=()=>{if(!needPred('fish','pr-fish'))return;const K=+$('#fishK').value,n=+$('#fishN').value;let sum=0,over=0,single=0,sover=0;const T=300;for(let t=0;t<T;t++){const f=fish(K,n);const a=Math.abs(f.best.r);sum+=a;if(a>.8)over++;const s=Math.abs(corr(f.v[0],f.v[1]));single+=s;if(s>.8)sover++}FQ.sim=true;
+ $('#fishStats').innerHTML=`<div class="card" style="margin:0"><b>${T} fishing trips</b> (${K} things, ${n} points each)<div class="bars"><div class="b"><span class="n">Just 2 things</span><div class="t"><i style="width:${single/T*100}%;background:var(--cyan)">avg |r| ${(single/T).toFixed(2)}</i></div></div><div class="b"><span class="n">Search all pairs</span><div class="t"><i style="width:${sum/T*100}%;background:var(--pink)">avg |r| ${(sum/T).toFixed(2)}</i></div></div></div>Trips with a "link" over 0.8: <b>${Math.round(over/T*100)}%</b> (vs ${Math.round(sover/T*100)}% for just 2 things).<br><span class="note">More things searched + fewer data points = easier flukes.</span></div>`;sfx('pop')};
+$('#fishK').oninput=e=>$('#fishKv').textContent=e.target.value;$('#fishN').oninput=e=>$('#fishNv').textContent=e.target.value;
+QUEST.fish=[{t:()=>'Predict, then go fishing ',ok:()=>FQ.fished>=1},{t:()=>'Catch a fluke with |r| ≥ 0.8 (try fewer data points!)',ok:()=>FQ.big},{t:()=>'Run 300 trips ',ok:()=>FQ.sim}];
+onShow.fish=()=>fishDraw();
+
+/* ============ MISSION 7: EXPERIMENT ============ */
+const TR={people:[],mode:null,shown:0,ran:{},randEff:false};
+mountPredict('pr-trial','trial','Garlic secretly does <b>nothing</b>. If people choose their own necklace, what will the study say about garlic?',[['Helpful','Garlic looks helpful'],['Useless','Garlic looks useless'],['Harmful','Garlic looks harmful']]);
+function runTrial(mode){if(!needPred('trial','pr-trial'))return;const eff=+$('#triE').value/10,n=240,P=[];for(let i=0;i<n;i++){const h=Math.random(),t=mode==='pick'?Math.random()<.1+.8*h:Math.random()<.5;P.push({h,t,d:9-5*h-(t?eff:0)+gauss()*.9})}TR.people=P;TR.mode=mode;TR.shown=0;TR.ran[mode]=1;if(mode==='rand'&&eff>=2)TR.randEff=true;if(TR.ran.pick&&TR.ran.rand)badge('sci');
+ const g=t=>P.filter(p=>p.t===t),T=g(true),C=g(false),md=a=>mean(a.map(p=>p.d)),mh=a=>mean(a.map(p=>p.h));TR.res={td:md(T),cd:md(C),th:mh(T),ch:mh(C),eff};sfx('pop');
+ (function step(){TR.shown=Math.min(P.length,TR.shown+12);triDraw();if(TR.shown<P.length)setTimeout(step,30);else triResult()})()}
+function triDraw(){const k=ctx2($('#triCv'));if(!k)return;const{ctx,w,h}=k;ctx.clearRect(0,0,w,h);ctx.fillStyle='#8f84c4';ctx.font='bold 14px Trebuchet MS';ctx.textAlign='center';ctx.fillText('Garlic necklace',w/4,20);ctx.fillText('No necklace',w*3/4,20);ctx.strokeStyle='#ffffff25';ctx.beginPath();ctx.moveTo(w/2,28);ctx.lineTo(w/2,h-6);ctx.stroke();if(!TR.people.length){ctx.fillStyle='#b9aee6';ctx.fillText('Choose a study design ',w/2,h/2);return}
+ const cnt=[0,0],cols=Math.max(1,Math.floor((w/2-16)/13));TR.people.slice(0,TR.shown).forEach(p=>{const g=p.t?0:1,i=cnt[g]++,x=(g?w/2:0)+10+(i%cols)*13+6,y=38+Math.floor(i/cols)*13+6;ctx.fillStyle=`hsl(${p.h*120},85%,52%)`;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill()})}
+function triResult(){const R=TR.res,d=R.cd-R.td;$('#triBars').innerHTML=`<div class="b"><span class="n">days sick</span><div class="t"><i style="width:${R.td/10*100}%;background:var(--lime)">${R.td.toFixed(1)}</i></div></div><div class="b"><span class="n">days sick</span><div class="t"><i style="width:${R.cd/10*100}%;background:var(--orange)">${R.cd.toFixed(1)}</i></div></div><div class="b"><span class="n">healthiness</span><div class="t"><i style="width:${R.th*100}%;background:var(--cyan)">${Math.round(R.th*100)}%</i></div></div><div class="b"><span class="n">healthiness</span><div class="t"><i style="width:${R.ch*100}%;background:var(--cyan)">${Math.round(R.ch*100)}%</i></div></div>`;
+ let v;if(TR.mode==='pick'){v=R.eff===0?`<div class="warn">Garlic wearers recovered <b>${d.toFixed(1)} days faster</b>... but garlic does <b>nothing</b>! Health-conscious people chose garlic and recover faster anyway (healthiness ${Math.round(R.th*100)}% vs ${Math.round(R.ch*100)}%).</div>`:`<div class="warn">Observed gap: ${d.toFixed(1)} days, but the true effect is ${R.eff.toFixed(1)}. The hidden health factor <b>inflates</b> it.</div>`;const o=d>.5?'Helpful':d<-.5?'Harmful':'Useless';v+=resolvePred('trial',o,`The study said: ${o.toLowerCase()}.`)}
+ else{v=`<div class="good">Random assignment balances healthiness (${Math.round(R.th*100)}% vs ${Math.round(R.ch*100)}%). Gap: <b>${d.toFixed(1)} days</b> vs true effect <b>${R.eff.toFixed(1)}</b>. ${R.eff===0?'The necklace is correctly revealed as useless. ':'The experiment found the real effect. '}</div>`;confetti(40)}
+ $('#triVerdict').innerHTML=v}
+$('#triPick').onclick=()=>runTrial('pick');$('#triRand').onclick=()=>runTrial('rand');$('#triE').oninput=e=>$('#triEv').textContent=(e.target.value/10).toFixed(1);
+QUEST.trial=[{t:()=>'Predict, then run People choose',ok:()=>!!TR.ran.pick},{t:()=>'Run Coin flip decides',ok:()=>!!TR.ran.rand},{t:()=>'Set the secret effect to 2+ days and run again',ok:()=>TR.randEff}];
+onShow.trial=()=>triDraw();
+
+/* ============ MISSION 8: EXAM ============ */
+const QZ=[
+ {q:'A scatterplot has r = 0.8. What is R²?',o:['0.80','0.64','0.40','0.20'],a:1,w:'R² = r × r = 0.8 × 0.8 = <b>0.64</b>.'},
+ {q:'A study reports R² = 0.25 between hours of sleep and exam score. Best interpretation?',o:['Sleep causes 25% of exam marks','About a quarter of the variation in scores is accounted for by sleep; the rest is other things','There is a 25% chance the link is real','The link is so weak that sleep doesn\'t matter'],a:1,w:'R² is the <b>share of ups and downs</b> in Y accounted for by X in this data. It says nothing on its own about cause.'},
+ {q:'Two things have r = 0.97. What can you safely say?',o:['One causes the other','They move together; we need more evidence to explain why','It must be a coincidence','R² is also 0.97'],a:1,w:'High r means <b>linked, not caused</b>. (And R² would be 0.94.)'},
+ {q:'What is the gold-standard way to test cause and effect?',o:['Collect more survey data','Make a bigger scatterplot','A randomised controlled experiment','Find a higher R²'],a:2,w:'<b>Random assignment</b> balances out hidden factors, so differences are likely due to the treatment.'},
+ {q:'Someone checks 500 variables with 8 data points each and finds r = 0.93 between "rainy Mondays" and "pickle sales". Best explanation?',o:['Rain makes people crave pickles','Pickles cause rain','Searching so many pairs makes flukes almost guaranteed','The data must have been faked'],a:2,w:'<b>Data-fishing</b>: with about 125,000 pairs and tiny samples, some pair will look amazing by chance.'},
+ {q:'A perfect U-shaped curve of points has r ≈ 0. What does that teach us?',o:['There is no relationship at all','r only measures straight-line links, so always plot your data','The data must be wrong','R² must be 1'],a:1,w:'A strong curved relationship can have r near 0. <b>Always plot your data</b> (remember Anscombe!).'},
+ {q:'Which evidence helped show smoking causes lung cancer?',o:['Smokers and cancer patients both like coffee','More cigarettes per day meant higher risk, plus a known cancer-causing mechanism','Cigarette sales rose at the same time as cancer rates','A single study of 10 people'],a:1,w:'<b>Dose-response</b> and <b>mechanism</b>, repeated across many studies, are strong evidence for cause.'},
+ {q:'Why does randomly assigning people to groups help?',o:['It makes the sample bigger','It balances hidden factors across the groups so they can\'t explain the difference','It guarantees an exciting result','It lets people choose what they like'],a:1,w:'Random assignment <b>breaks the link</b> between hidden culprits and who gets the treatment.'}
+];
+const EX={queue:[],pos:0,score:0,redo:[],round:1,order:{}};
+function examStart(){EX.queue=shuffle(QZ.map((_,i)=>i));EX.pos=0;EX.score=0;EX.redo=[];EX.round=1;EX.order={};examRender()}
+function examRender(){const box=$('#examBox');
+ if(EX.pos>=EX.queue.length){if(EX.redo.length&&EX.round===1){EX.queue=EX.redo;EX.redo=[];EX.round=2;EX.pos=0;box.innerHTML=`<div style="text-align:center"><h2>Redemption round!</h2><p>You missed ${EX.queue.length}. Here they come again. Read the explanations this time!</p><button class="btn" id="exGo">Let's go</button></div>`;$('#exGo').onclick=examRender;return}
+  const s=EX.score,rk=s>=8?'Chief Skeptic':s>=6?'Confounder Crusher':s>=4?'Correlation Cop':'Data Detective in training';SS.examDone=true;if(s>=7)badge('ace');save();
+  box.innerHTML=`<div style="text-align:center"><h2>${s} / ${QZ.length} first try</h2><p class="goal">${rk}</p><div class="card" style="text-align:left">${report()}</div><div class="row" style="justify-content:center"><button class="btn" id="exAgain">Try again</button><button class="btn pink" id="exMap">Mission map &amp; trophies</button></div><p class="note">Next time you see "X linked to Y", ask: <b>reverse? hidden culprit? coincidence? where's the experiment?</b></p></div>`;$('#exAgain').onclick=examStart;$('#exMap').onclick=openMap;if(s>=7)confetti(150);return}
+ const qi=EX.queue[EX.pos],q=QZ[qi];if(!EX.order[qi])EX.order[qi]=shuffle(q.o.map((t,k)=>k));const ord=EX.order[qi],t0=Date.now();
+ box.innerHTML=`<div class="dots">${EX.queue.map((_,i)=>`<i class="${i===EX.pos?'cur':i<EX.pos?'ok':''}"></i>`).join('')}</div><h3>${EX.round===2?'Redemption ':''}Question ${EX.pos+1} of ${EX.queue.length}</h3><p style="font-size:1.1rem"><b>${q.q}</b></p><div class="lockbar" id="exLk"></div><div id="exOpts">${ord.map(k=>`<button class="opt" data-k="${k}" disabled>${q.o[k]}</button>`).join('')}</div><div class="reveal" id="exRev"></div><div class="row" style="margin-top:10px"><button class="btn" id="exNext" style="display:none">${EX.pos===EX.queue.length-1?'Finish':'Next ▶'}</button></div>`;
+ const need=S.teacher?0:5000;const tm=setInterval(()=>{const lk=$('#exLk');if(!lk){clearInterval(tm);return}const left=need-(Date.now()-t0);if(left<=0){clearInterval(tm);lk.className='lockbar open';lk.textContent='✔ Choose your answer';$$('#exOpts .opt').forEach(b=>b.disabled=false)}else{lk.innerHTML=`Read the question carefully... ${Math.ceil(left/1000)}s<div class="tm"><i style="width:${(1-left/need)*100}%"></i></div>`}},200);
+ $$('#exOpts .opt').forEach(b=>b.onclick=()=>{const k=+b.dataset.k,ok=k===q.a;if(ok){if(EX.round===1){EX.score++;if(award('q_'+qi,25))toast('+25 XP')}sfx('ok');confetti(40)}else{sfx('bad');if(EX.round===1)EX.redo.push(qi)}$$('#exOpts .opt').forEach(x=>{x.disabled=true;if(+x.dataset.k===q.a)x.classList.add('right');else if(x===b)x.classList.add('wrong')});const rv=$('#exRev');rv.innerHTML=(ok?'✔ ':'✗ ')+ensureKey(q.w)+'<span class="keyhint">Tap the glowing key word to continue</span>';rv.classList.add('on');const rt=Date.now();rv.querySelectorAll('b').forEach(bb=>{bb.classList.add('key');bb.onclick=()=>{if(Date.now()-rt<1500&&!S.teacher){toast('Read the explanation first!');return}rv.querySelectorAll('b.key').forEach(x=>x.classList.add('tapped'));rv.querySelector('.keyhint').textContent='✔';$('#exNext').style.display='';$('#exNext').onclick=()=>{EX.pos++;examRender()}}})})}
+QUEST.exam=[{t:()=>'Finish the exam (including any redemption round)',ok:()=>SS.examDone}];
+onShow.exam=()=>{if(!$('#examBox').innerHTML.trim())examStart()};
+
+/* ============ init ============ */
+renderHUD();show('home');
+</script>
+</body>
+</html>
