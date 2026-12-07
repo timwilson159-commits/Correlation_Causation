@@ -236,6 +236,19 @@ summary{cursor:pointer;font-weight:800;color:var(--cyan)}
 <section class="mission" id="m-hid">
   <div class="mhead"><div><div class="mnum">Mission 4 of 8</div><h2>The Hidden Culprit</h2><p class="goal">A secret third factor can fake a link. Make a fake link appear, then make it vanish.</p></div></div>
   <div class="quest" id="q-hid"></div>
+  <div class="card hot" id="hidIntro">
+    <h3>Before you start: what is this activity about?</h3>
+    <p><b>The puzzle.</b> Each dot on the graph is one day, person or fire. Left to right is <b>Thing A</b> (for example ice-cream sales). Up and down is <b>Thing B</b> (for example drownings). The dots slope upward, so A and B look linked.</p>
+    <p><b>The twist.</b> A <b>hidden culprit</b> (for example the temperature) can push <u>both</u> A and B up. Then A and B rise together, but neither one is causing the other.</p>
+    <p><b>How you will catch the culprit.</b> Compare only the dots that have the <u>same level</u> of the hidden factor, for example only the days with the same temperature. This is called <b>holding it steady</b>. If the link was fake, it disappears.</p>
+    <div class="three" style="text-align:left">
+      <div><b>Step 1: Predict</b><br><span class="note">Before testing, choose what you think will happen to the link when we hold the hidden factor steady.</span></div>
+      <div><b>Step 2: Test it</b><br><span class="note">Press "Hold it steady". Faded dots are ignored. The green line shows the link inside the slice you kept.</span></div>
+      <div><b>Step 3: Experiment</b><br><span class="note">Change the culprit's power, or add a real cause from A to B, and see which links survive.</span></div>
+    </div>
+    <button class="btn big" id="hidStart">I understand, start the activity</button>
+  </div>
+  <div id="hidApp" style="display:none">
   <div class="card predict" id="pr-hid"></div>
   <div class="grid2">
     <div class="card"><canvas id="hidCv" style="height:340px"></canvas>
@@ -247,6 +260,7 @@ summary{cursor:pointer;font-weight:800;color:var(--cyan)}
       <div class="row" style="margin-top:10px"><button class="btn sm cyan" id="hidRev">Show colours</button><button class="btn sm" id="hidLock">Hold it steady</button><button class="btn sm ghost" id="hidReroll">Re-roll</button></div>
       <div style="margin-top:8px" id="hidBandWrap"><label>Slice of the hidden factor: <span id="hidBv"></span></label><input type="range" id="hidB" min="10" max="90" value="50"></div>
     </div>
+  </div>
   </div>
 </section>
 
@@ -521,7 +535,7 @@ onShow.lab=()=>{if(!LAB.pts.length&&!LAB.init){LAB.init=1;labGen('pos')}else lab
 const HSC=[{n:'Ice cream vs drownings',x:'Ice-cream sales',y:'Drownings',h:'Temperature',hl:'Cold ',hh:'Scorching '},{n:'Shoe size vs reading score',x:'Shoe size',y:'Reading score',h:'Age',hl:'Age 5',hh:'Age 12'},{n:'Firefighters vs fire damage',x:'Firefighters sent',y:'Damage ($)',h:'Size of fire',hl:'Tiny',hh:'Massive'},{n:'Yellow fingers vs lung disease',x:'Yellow-stained fingers',y:'Lung disease',h:'Smoking',hl:'Never',hh:'40 a day'}];
 const HS={sc:0,s:.8,d:0,rev:false,lock:false,band:50,base:null,q:{locked:false,vanish:false,survive:false}};
 HSC.forEach((s,i)=>$('#hidScen').insertAdjacentHTML('beforeend',`<option value="${i}">${s.n}</option>`));
-mountPredict('pr-hid','hid','When we <b>hold the hidden factor steady</b>, what will happen to the link between the two things?',[['vanish','It will vanish'],['same','Stay about the same'],['stronger','Get stronger']]);
+mountPredict('pr-hid','hid','Right now the dots slope upward, so A and B look linked. If we compare only dots with the <b>same level of the hidden factor</b> (hold it steady), what will happen to the link?',[['vanish','It will vanish'],['same','Stay about the same'],['stronger','Get stronger']]);
 function hsRoll(){const n=220;HS.base={h:zs(Array.from({length:n},()=>gauss())),e1:Array.from({length:n},()=>gauss()),e2:Array.from({length:n},()=>gauss())}}
 function hsCalc(){if(!HS.base)hsRoll();const b=HS.base,s=HS.s,n=b.h.length;const x=b.h.map((v,i)=>Math.sqrt(s)*v+Math.sqrt(1-s)*b.e1[i]);const y0=b.h.map((v,i)=>Math.sqrt(s)*v+Math.sqrt(1-s)*b.e2[i]+HS.d*x[i]);const order=b.h.map((v,i)=>[v,i]).sort((a,c)=>a[0]-c[0]);const pct=new Array(n);order.forEach((o,r)=>pct[o[1]]=r/(n-1));return{x:zs(x),y:zs(y0),pct}}
 function hsDraw(){const k=ctx2($('#hidCv'));if(!k)return;const{ctx,w,h}=k,D=hsCalc(),sc=HSC[HS.sc],P=30;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#ffffff30';ctx.beginPath();ctx.moveTo(P,10);ctx.lineTo(P,h-P);ctx.lineTo(w-10,h-P);ctx.stroke();ctx.fillStyle='#b9aee6';ctx.font='12px Trebuchet MS';ctx.textAlign='right';ctx.fillText(sc.x+' →',w-12,h-10);ctx.save();ctx.translate(14,h-P-4);ctx.rotate(-Math.PI/2);ctx.textAlign='left';ctx.fillText(sc.y+' →',0,0);ctx.restore();
@@ -540,8 +554,10 @@ function hsDraw(){const k=ctx2($('#hidCv'));if(!k)return;const{ctx,w,h}=k,D=hsCa
 function hsUI(){$('#hidSv').textContent=Math.round(HS.s*100);$('#hidDv').textContent=HS.d.toFixed(2);$('#hidBv').textContent=`(${HS.band-10}th to ${HS.band+10}th percentile)`;$('#hidLock').textContent=HS.lock?'Release it':'Hold it steady';$('#hidBandWrap').style.display=HS.lock?'':'none';$('#hidRev').textContent=HS.rev?'Hide colours':'Show colours';hsDraw()}
 $('#hidScen').onchange=e=>{HS.sc=+e.target.value;hsUI()};$('#hidS').oninput=e=>{HS.s=e.target.value/100;hsUI()};$('#hidD').oninput=e=>{HS.d=e.target.value/100;hsUI()};$('#hidB').oninput=e=>{HS.band=+e.target.value;hsUI()};
 $('#hidRev').onclick=()=>{HS.rev=!HS.rev;hsUI()};$('#hidLock').onclick=()=>{if(!HS.lock&&!needPred('hid','pr-hid'))return;HS.lock=!HS.lock;if(HS.lock){HS.q.locked=true;HS.rev=true}hsUI()};$('#hidReroll').onclick=()=>{hsRoll();hsUI()};
-QUEST.hid=[{t:()=>'Predict, then hold the hidden factor steady',ok:()=>HS.q.locked},{t:()=>'Make a link vanish (power 50%+, direct cause 0)',ok:()=>HS.q.vanish},{t:()=>'Add a real direct cause and keep the link alive ',ok:()=>HS.q.survive}];
-onShow.hid=()=>{if(!HS.base)hsRoll();hsUI()};
+QUEST.hid=[{t:()=>'Read the intro and press Start',ok:()=>!!HS.intro},{t:()=>'Predict, then hold the hidden factor steady',ok:()=>HS.q.locked},{t:()=>'Make a link vanish (power 50%+, direct cause 0)',ok:()=>HS.q.vanish},{t:()=>'Add a real direct cause and keep the link alive ',ok:()=>HS.q.survive}];
+function hidOpen(){$('#hidIntro').style.display=HS.intro?'none':'';$('#hidApp').style.display=HS.intro?'':'none'}
+$('#hidStart').onclick=()=>{HS.intro=true;sfx('pop');hidOpen();if(!HS.base)hsRoll();hsUI();$('#hidApp').scrollIntoView({behavior:'smooth',block:'start'})};
+onShow.hid=()=>{hidOpen();if(!HS.intro)return;if(!HS.base)hsRoll();hsUI()};
 
 /* ============ MISSION 5: CASE FILES ============ */
 const CASES=[
