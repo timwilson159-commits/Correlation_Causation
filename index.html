@@ -386,7 +386,7 @@ function makeFlow(cfg){
  const stOf=it=>F.st[it.id]||(F.st[it.id]={verdict:null,tries:0,wrong:[],testDone:false,keyDone:false,t0:Date.now(),ins:new Set(),open:new Set(),vOk:null,testOk:false});
  F.done=()=>cfg.items.filter(it=>stOf(it).keyDone).length;
  F.render=()=>{clearInterval(F.timer);const it=cfg.items[F.idx],st=stOf(it),box=$(cfg.box);
-  box.innerHTML=`<div class="note"><b>File ${F.idx+1} of ${cfg.items.length}</b> · ${F.done()} solved</div><div class="steps"><span id="s1">1 Examine</span><span id="s2">2 Your call</span><span id="s3">3 Pick the test</span><span id="s4">4 Key clue</span></div><h3>${cfg.title(it)}</h3><div class="ev"></div><div class="lockbar" id="lk${cfg.k}"></div><div class="vbox"><p><b>${cfg.ask}</b></p><div class="vopts"></div><div class="vfb"></div></div><div class="tbox" style="display:none"><p><b>Nice. Now, which test would best check your answer?</b> <span class="note">(How would a scientist find out?)</span></p><div class="topts"></div><div class="tfb"></div></div><div class="reveal rv"></div><div class="row" style="margin-top:12px"><button class="btn ghost pv">◀ Previous file</button><button class="btn nx">Next file ▶</button></div>`;
+  box.innerHTML=`<div class="note"><b>File ${F.idx+1} of ${cfg.items.length}</b> · ${F.done()} solved</div><div class="steps"><span id="s1">1 Examine</span><span id="s2">2 Your call</span><span id="s3">3 Pick the test</span><span id="s4">4 Key clue</span></div><h3>${cfg.title(it)}</h3><div class="ev"></div><div class="lockbar" id="lk${cfg.k}"></div><div class="vbox"><p><b>${cfg.ask}</b></p><div class="vopts"></div><div class="vfb"></div></div><div class="tbox" style="display:none"><p><b>Nice. Which would be the best way to check?</b></p><div class="topts"></div><div class="tfb"></div></div><div class="reveal rv"></div><div class="row" style="margin-top:12px"><button class="btn ghost pv">◀ Previous file</button><button class="btn nx">Next file ▶</button></div>`;
   cfg.mount(it,st,box.querySelector('.ev'),()=>F.refresh());
   box.querySelector('.pv').onclick=()=>{F.idx--;F.render();scrollTo({top:0})};box.querySelector('.nx').onclick=()=>{F.idx++;F.render();scrollTo({top:0})};
   F.refresh();F.timer=setInterval(()=>{if(!$(cfg.box).closest('section').classList.contains('on'))return;F.refresh(true)},300)};
@@ -402,11 +402,32 @@ function makeFlow(cfg){
  F.verdict=(it,st,k)=>{const truth=cfg.truth(it),fb=$(cfg.box).querySelector('.vfb');
   if(k===truth){st.verdict=k;st.vOk=st.tries===0?'first':'second';st.decideSec=(Date.now()-st.t0)/1000;sfx('ok');confetti(40);const x=st.tries===0?10:5;if(award(cfg.k+'v_'+it.id,x))toast(`+${x} XP  ${st.tries?'Got there!':'Great call!'}`);fb.innerHTML=`<div class="good">✔ Yes! <span class="tag ${TRUTHTAG[truth][1]}">${TRUTHTAG[truth][0]}</span></div>`}
   else{st.tries++;st.wrong.push(k);sfx('bad');if(st.tries>=2){st.verdict=truth;st.vOk=null;st.decideSec=(Date.now()-st.t0)/1000;fb.innerHTML=`<div class="warn">Not this time. The answer is <span class="tag ${TRUTHTAG[truth][1]}">${TRUTHTAG[truth][0]}</span>. Let's see how to check it.</div>`}else{st.cool=Date.now()+6000;fb.innerHTML=`<div class="warn">✗ Not quite. ${HINT[truth]} Think about it, then try again for half XP.</div>`}}
-  const to=$(cfg.box).querySelector('.topts');if(st.verdict&&!to.innerHTML){const ord=shuffle(TESTS);to.innerHTML=ord.map(t=>`<button class="opt" data-k="${t[0]}">${t[1]}</button>`).join('');st.tw=0;to.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;const ok=b.dataset.k===truth;if(ok){st.testDone=true;st.testOk=st.tw===0;sfx('ok');if(st.tw===0&&award(cfg.k+'t_'+it.id,10))toast('+10 XP  Right test!');to.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.k===truth)x.classList.add('right')});$(cfg.box).querySelector('.tfb').innerHTML=`<div class="good" style="margin-top:6px">✔ ${TESTWHY[truth]}</div>`;F.refresh()}else{st.tw++;sfx('bad');b.disabled=true;b.classList.add('wrong');$(cfg.box).querySelector('.tfb').innerHTML=`<div class="warn" style="margin-top:6px">Not that one. Look at your answer again: which tool from the Toolkit fits it? Try another.</div>`}})}
+  const to=$(cfg.box).querySelector('.topts');if(st.verdict&&!to.innerHTML){const t2=TESTOPT[cfg.k+'_'+it.id];const ord=t2?shuffle([[truth,t2[0]],['x',t2[1]]]):shuffle(TESTS);to.innerHTML=ord.map(t=>`<button class="opt" data-k="${t[0]}">${t[1]}</button>`).join('');st.tw=0;to.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;const ok=b.dataset.k===truth;if(ok){st.testDone=true;st.testOk=st.tw===0;sfx('ok');if(st.tw===0&&award(cfg.k+'t_'+it.id,10))toast('+10 XP  Right test!');to.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.k===truth)x.classList.add('right')});$(cfg.box).querySelector('.tfb').innerHTML=`<div class="good" style="margin-top:6px">✔ ${TESTWHY[truth]}</div>`;F.refresh()}else{st.tw++;sfx('bad');b.disabled=true;b.classList.add('wrong');$(cfg.box).querySelector('.tfb').innerHTML=`<div class="warn" style="margin-top:6px">Not that one. Think about your answer again, then try the other option.</div>`}})}
   F.refresh()};
  F.showReveal=(it,st)=>{const rv=$(cfg.box).querySelector('.rv'),truth=cfg.truth(it);st.rt0=Date.now();rv.innerHTML=`<span class="tag ${TRUTHTAG[truth][1]}">${TRUTHTAG[truth][0]}</span> ${ensureKey(cfg.why(it))}<span class="keyhint">${st.keyDone?'':'Tap the glowing key word to finish this file'}</span>`;rv.classList.add('on');
   rv.querySelectorAll('b').forEach(b=>{if(st.keyDone){b.classList.add('key','tapped');return}b.classList.add('key');b.onclick=()=>{if(st.keyDone)return;const rd=(Date.now()-st.rt0)/1000;if(rd<2&&!S.teacher){toast('Read the explanation first, then tap the key word.');return}st.keyDone=true;st.rsec=rd;rv.querySelectorAll('b.key').forEach(x=>x.classList.add('tapped'));rv.querySelector('.keyhint').textContent='✔ File complete!';S.stats.answers.push({f:cfg.k,sec:st.decideSec||0,v:st.vOk,t:st.testOk,rsec:st.rsec});save();sfx('pop');if(cfg.onDone)cfg.onDone(F);F.refresh()}})};
  return F}
+const TESTOPT={
+ g_cage:['Look at lots more years of data. Does it keep happening?','Check whether the drownings happened before the films'],
+ g_cheese:['Look at other years and countries. Does the match hold?','Feed people extra cheese and count bedsheet accidents'],
+ g_shark:['Compare days that have the same weather','Look at a few more years of shark data'],
+ g_stork:['Compare countries that are the same size','Count even more storks'],
+ g_pirate:['Check if any two things that trend over time match like this','Run an experiment on pirates'],
+ g_marg:['Test other years and other states. Does it still match?','Hold the divorce rate steady and compare'],
+ g_co2:['Test the physics in a lab and rule out other causes like the Sun','Say it is a fluke because both lines go up'],
+ c_chol:['Compare people who drank from the pump with people who did not','Check whether people got sick before they used the pump'],
+ c_hosp:['Compare patients who are equally sick','Wait a year and see if it happens again'],
+ c_shoe:['Compare kids who are the same age','Measure lots more feet'],
+ c_wash:['Make doctors wash their hands and see if deaths drop','Count deaths in a few more hospitals only'],
+ c_yell:['Compare people who smoke the same amount','Scrub people\'s fingers clean and see what happens'],
+ c_smok:['Check if more cigarettes means more risk, and how tar harms lungs','Check whether the cancer started before the smoking'],
+ c_cops:['Check which came first: the crime or the extra police','Compare cities that are the same size'],
+ c_shoeh:['Compare people who drank the same amount','Check which came first: the shoes or the headache'],
+ c_moon:['Count every night over many months, not just memorable ones','Hold the weather steady and compare'],
+ c_ants:['Infect healthy ants in a lab and watch what they do','Count even more dead ants'],
+ c_co2:['Test how CO2 traps heat and rule out the Sun','Wait a year and see if it happens again'],
+ c_hat:['Compare kids in the same season','Check which came first: the hat or the cold']
+};
 const TRUTHTAG={cause:['Real cause','t-cause'],hidden:['Hidden culprit','t-hid'],chance:['Coincidence / trend','t-chance'],rev:['Reverse cause','t-rev']};
 
 /* ============ MISSION 1: GALLERY DATA ============ */
