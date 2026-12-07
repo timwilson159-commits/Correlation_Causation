@@ -191,6 +191,14 @@ summary{cursor:pointer;font-weight:800;color:var(--cyan)}
       <div class="reveal" id="grRev"></div>
     </div>
   </div>
+  <div class="card" id="grCmp" style="display:none">
+    <h3>Your guess vs the real thing</h3>
+    <div class="grid2" style="grid-template-columns:1fr 1fr">
+      <div><div class="chip big" id="grCmpG" style="margin-bottom:6px"></div><canvas id="grCvG" style="height:230px"></canvas></div>
+      <div><div class="chip big" id="grCmpA" style="margin-bottom:6px"></div><canvas id="grCvA" style="height:230px"></canvas></div>
+    </div>
+    <p class="note" id="grCmpTxt" style="margin-top:8px"></p>
+  </div>
 </section>
 
 <!-- 3 R2 LAB -->
@@ -462,19 +470,21 @@ onShow.gal=()=>GF.render();
 /* ============ MISSION 2: GUESS R ============ */
 const GR={round:0,total:0,pts:[],r:0,locked:false,moved:false,t0:0};
 const GTARGETS=[.95,.8,.6,.4,.2,0,-.2,-.4,-.6,-.8,-.95];
-function grNew(){GR.locked=false;GR.moved=false;GR.t0=Date.now();GR.r=Math.max(-.97,Math.min(.97,GTARGETS[Math.floor(Math.random()*GTARGETS.length)]+(Math.random()-.5)*.1));const x=Array.from({length:40},()=>gauss());const y=pairWithR(x,GR.r);GR.pts=x.map((v,i)=>[v,y[i]]);$('#grSl').value=0;$('#grVal').textContent='0.00';$('#grSl').disabled=false;$('#grGo').style.display='';$('#grNext').style.display='none';$('#grRev').classList.remove('on');$('#grRound').textContent=`Round ${GR.round+1} / 6`;$('#grScore').textContent='Score '+GR.total;drawGr(false)}
+function grNew(){GR.locked=false;GR.moved=false;GR.t0=Date.now();GR.r=Math.max(-.97,Math.min(.97,GTARGETS[Math.floor(Math.random()*GTARGETS.length)]+(Math.random()-.5)*.1));const x=zs(Array.from({length:40},()=>gauss()));const y=pairWithR(x,GR.r);GR.pts=x.map((v,i)=>[v,y[i]]);GR.g=null;GR.gpts=null;$('#grCmp').style.display='none';$('#grSl').value=0;$('#grVal').textContent='0.00';$('#grSl').disabled=false;$('#grGo').style.display='';$('#grNext').style.display='none';$('#grRev').classList.remove('on');$('#grRound').textContent=`Round ${GR.round+1} / 6`;$('#grScore').textContent='Score '+GR.total;drawGr(false)}
 function drawGr(reveal){const k=ctx2($('#grCv'));if(!k)return;const{ctx,w,h}=k;ctx.clearRect(0,0,w,h);const P=26;ctx.strokeStyle='#ffffff30';ctx.beginPath();ctx.moveTo(P,P/2);ctx.lineTo(P,h-P);ctx.lineTo(w-P/2,h-P);ctx.stroke();ctx.fillStyle='#b9aee6';ctx.font='12px Trebuchet MS';ctx.fillText('X',w-P,h-8);ctx.fillText('Y',6,P);const sx=v=>P+10+(v+3.2)/6.4*(w-2*P-10),sy=v=>h-P-10-(v+3.2)/6.4*(h-2*P-10);
- if(reveal){const xs=GR.pts.map(p=>p[0]),ys=GR.pts.map(p=>p[1]),L=linreg(xs,ys);ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(-3),sy(L.m*-3+L.b));ctx.lineTo(sx(3),sy(L.m*3+L.b));ctx.stroke()}
+ if(reveal){const xs=GR.pts.map(p=>p[0]),ys=GR.pts.map(p=>p[1]),L=linreg(xs,ys);ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(-3),sy(L.m*-3+L.b));ctx.lineTo(sx(3),sy(L.m*3+L.b));ctx.stroke();if(GR.g!=null){ctx.setLineDash([8,6]);ctx.strokeStyle='#ff4fa3';ctx.beginPath();ctx.moveTo(sx(-3),sy(GR.g*-3));ctx.lineTo(sx(3),sy(GR.g*3));ctx.stroke();ctx.setLineDash([]);ctx.font='bold 12px Trebuchet MS';ctx.textAlign='left';ctx.fillStyle='#ffd23f';ctx.fillText('actual line',P+8,16);ctx.fillStyle='#ff4fa3';ctx.fillText('your guess',P+8,32)}}
  GR.pts.forEach(p=>{ctx.fillStyle='#3ee7ff';ctx.beginPath();ctx.arc(sx(p[0]),sy(p[1]),5,0,7);ctx.fill();ctx.strokeStyle='#0a0620';ctx.lineWidth=1;ctx.stroke()})}
+function plotZ(cv,pts,slope,col){const k=ctx2(cv);if(!k)return;const{ctx,w,h}=k;ctx.clearRect(0,0,w,h);const P=14,sx=v=>P+(v+3.2)/6.4*(w-2*P),sy=v=>h-P-(v+3.2)/6.4*(h-2*P);ctx.strokeStyle='#ffffff25';ctx.beginPath();ctx.moveTo(P,h-P);ctx.lineTo(w-P,h-P);ctx.moveTo(P,P);ctx.lineTo(P,h-P);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(-3),sy(slope*-3));ctx.lineTo(sx(3),sy(slope*3));ctx.stroke();pts.forEach(p=>{ctx.fillStyle=col;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(sx(p[0]),sy(p[1]),4.5,0,7);ctx.fill()});ctx.globalAlpha=1}
+function drawCmp(){if(GR.g==null)return;plotZ($('#grCvG'),GR.gpts,GR.g,'#ff4fa3');plotZ($('#grCvA'),GR.pts,GR.act,'#ffd23f')}
 $('#grSl').oninput=e=>{GR.moved=true;$('#grVal').textContent=(e.target.value/100).toFixed(2)};
 $('#grGo').onclick=()=>{if(GR.locked)return;if(!GR.moved&&!S.teacher){toast('Move the slider first. What do YOU think r is?');sfx('bad');return}if(Date.now()-GR.t0<3500&&!S.teacher){toast('Look at the dots a bit longer. Uphill, downhill or flat?');sfx('bad');return}
- GR.locked=true;const g=$('#grSl').value/100,actual=corr(GR.pts.map(p=>p[0]),GR.pts.map(p=>p[1])),err=Math.abs(g-actual);const pts=err<.05?30:err<.1?20:err<.2?10:2;GR.total+=pts;$('#grScore').textContent='Score '+GR.total;if(err<.03)badge('sniper');
+ GR.locked=true;const g=$('#grSl').value/100,actual=corr(GR.pts.map(p=>p[0]),GR.pts.map(p=>p[1])),err=Math.abs(g-actual);GR.g=g;GR.act=actual;{const gc=Math.max(-.995,Math.min(.995,g)),gx=GR.pts.map(p=>p[0]),gy=pairWithR(gx,gc);GR.gpts=gx.map((v,i)=>[v,gy[i]])}$('#grCmp').style.display='';$('#grCmpG').innerHTML='Your guess: r = '+fmt(g);$('#grCmpA').innerHTML='Actual: r = '+fmt(actual);$('#grCmpTxt').textContent=err<.1?'Very close! The two clouds look almost the same.':'Compare the shapes. A difference of '+err.toFixed(2)+' in r changes how tightly the dots hug the line.';const pts=err<.05?30:err<.1?20:err<.2?10:2;GR.total+=pts;$('#grScore').textContent='Score '+GR.total;if(err<.03)badge('sniper');
  const msg=err<.05?'BULLSEYE!':err<.1?'So close!':err<.2?'Not bad':'A bit off';sfx(err<.1?'ok':'bad');if(err<.05)confetti(60);
- $('#grRev').innerHTML=`<b>${msg}</b> +${pts} pts<br>Your guess: <b>${fmt(g)}</b> · Actual r: <b>${fmt(actual)}</b><br>R² = <b>${(actual*actual).toFixed(2)}</b> (${Math.round(actual*actual*100)}% of Y's wiggle accounted for by X)`;$('#grRev').classList.add('on');$('#grSl').disabled=true;$('#grGo').style.display='none';$('#grNext').style.display='';$('#grNext').textContent=GR.round===5?'Finish':'Next ▶';drawGr(true)};
+ $('#grRev').innerHTML=`<b>${msg}</b> +${pts} pts<br>Your guess: <b>${fmt(g)}</b> · Actual r: <b>${fmt(actual)}</b><br>R² = <b>${(actual*actual).toFixed(2)}</b> (${Math.round(actual*actual*100)}% of Y's wiggle accounted for by X)`;$('#grRev').classList.add('on');$('#grSl').disabled=true;$('#grGo').style.display='none';$('#grNext').style.display='';$('#grNext').textContent=GR.round===5?'Finish':'Next ▶';drawGr(true);setTimeout(drawCmp,0)};
 $('#grNext').onclick=()=>{if(GR.round===5&&GR.locked){SS.guessDone=true;const r=GR.total>=150?'Correlation wizard!':GR.total>=100?'Sharp eyes!':'Keep practising!';$('#grRev').innerHTML=`<b>Game over!</b> Final score: ${GR.total} / 180<br>${r}`;addXP(Math.round(GR.total/3));confetti(100);GR.round=0;GR.total=0;GR.locked=true;$('#grNext').style.display='none';$('#grGo').style.display='';$('#grGo').textContent='Play again';$('#grGo').onclick=()=>{$('#grGo').textContent='Lock it in';$('#grGo').onclick=grGoOrig;grNew()}}else{GR.round++;grNew()}};
 const grGoOrig=$('#grGo').onclick;
 QUEST.guess=[{t:()=>`Play all 6 rounds (${SS.guessDone?6:Math.min(6,GR.round+(GR.locked?1:0))}/6)`,ok:()=>SS.guessDone}];
-onShow.guess=()=>{if(!GR.pts.length)grNew();else drawGr(GR.locked)};
+onShow.guess=()=>{if(!GR.pts.length)grNew();else{drawGr(GR.locked);drawCmp()}};
 
 /* ============ MISSION 3: R2 LAB ============ */
 const LAB={pts:[],drag:-1,X:20,Y:14,viewed:new Set(),adds:0,usedOut:false,usedSq:false};
