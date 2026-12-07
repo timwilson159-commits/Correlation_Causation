@@ -291,15 +291,14 @@ summary{cursor:pointer;font-weight:800;color:var(--cyan)}
 
 <!-- 7 TRIAL -->
 <section class="mission" id="m-trial">
-  <div class="mhead"><div><div class="mnum">Mission 7 of 8</div><h2>The Experiment</h2><p class="goal">Do garlic necklaces cure colds? Run the study two ways.</p></div></div>
+  <div class="mhead"><div><div class="mnum">Mission 7 of 8</div><h2>The Experiment</h2><p class="goal">Do garlic necklaces cure colds? Work through 5 short steps to see how scientists get a fair answer.</p></div></div>
   <div class="quest" id="q-trial"></div>
-  <div class="card predict" id="pr-trial"></div>
-  <div class="grid2">
-    <div class="card"><canvas id="triCv" style="height:280px"></canvas><div class="note">Each dot is a person. healthy lifestyle, less healthy.</div><div class="bars" id="triBars" style="margin-top:8px"></div><div id="triVerdict" style="margin-top:8px"></div></div>
-    <div class="card hot"><h3>Choose a study design</h3>
-      <div class="row"><button class="btn cyan" id="triPick">People choose</button><button class="btn pink" id="triRand">Coin flip decides</button></div>
-      <div style="margin-top:12px"><label>Secret true effect of garlic: <span id="triEv">0</span> days faster</label><input type="range" id="triE" min="0" max="20" value="0"></div>
-      <p class="note">At 0, garlic does nothing. Later, set it to 2 or more and see which design finds the real effect.</p></div>
+  <div class="card hot"><div class="steps" id="trSteps"></div><div id="trPanel"></div></div>
+  <div class="card">
+    <canvas id="triCv" style="height:250px"></canvas>
+    <div class="note">Each dot is one person. Green = healthy lifestyle. Red = less healthy lifestyle.</div>
+    <div class="bars" id="triBars" style="margin-top:8px"></div>
+    <div id="triVerdict" style="margin-top:8px"></div>
   </div>
 </section>
 
@@ -620,21 +619,48 @@ $('#fishK').oninput=e=>$('#fishKv').textContent=e.target.value;$('#fishN').oninp
 QUEST.fish=[{t:()=>'Predict, then go fishing ',ok:()=>FQ.fished>=1},{t:()=>'Catch a fluke with |r| ≥ 0.8 (try fewer data points!)',ok:()=>FQ.big},{t:()=>'Run 300 trips ',ok:()=>FQ.sim}];
 onShow.fish=()=>fishDraw();
 
-/* ============ MISSION 7: EXPERIMENT ============ */
-const TR={people:[],mode:null,shown:0,ran:{},randEff:false};
-mountPredict('pr-trial','trial','Garlic secretly does <b>nothing</b>. If people choose their own necklace, what will the study say about garlic?',[['Helpful','Garlic looks helpful'],['Useless','Garlic looks useless'],['Harmful','Garlic looks harmful']]);
-function runTrial(mode){if(!needPred('trial','pr-trial'))return;const eff=+$('#triE').value/10,n=240,P=[];for(let i=0;i<n;i++){const h=Math.random(),t=mode==='pick'?Math.random()<.1+.8*h:Math.random()<.5;P.push({h,t,d:9-5*h-(t?eff:0)+gauss()*.9})}TR.people=P;TR.mode=mode;TR.shown=0;TR.ran[mode]=1;if(mode==='rand'&&eff>=2)TR.randEff=true;if(TR.ran.pick&&TR.ran.rand)badge('sci');
- const g=t=>P.filter(p=>p.t===t),T=g(true),C=g(false),md=a=>mean(a.map(p=>p.d)),mh=a=>mean(a.map(p=>p.h));TR.res={td:md(T),cd:md(C),th:mh(T),ch:mh(C),eff};sfx('pop');
- (function step(){TR.shown=Math.min(P.length,TR.shown+12);triDraw();if(TR.shown<P.length)setTimeout(step,30);else triResult()})()}
-function triDraw(){const k=ctx2($('#triCv'));if(!k)return;const{ctx,w,h}=k;ctx.clearRect(0,0,w,h);ctx.fillStyle='#8f84c4';ctx.font='bold 14px Trebuchet MS';ctx.textAlign='center';ctx.fillText('Garlic necklace',w/4,20);ctx.fillText('No necklace',w*3/4,20);ctx.strokeStyle='#ffffff25';ctx.beginPath();ctx.moveTo(w/2,28);ctx.lineTo(w/2,h-6);ctx.stroke();if(!TR.people.length){ctx.fillStyle='#b9aee6';ctx.fillText('Choose a study design ',w/2,h/2);return}
+/* ============ MISSION 7: EXPERIMENT (5 guided steps) ============ */
+const TR={pool:null,people:[],mode:null,shown:0,view:'crowd',res:null,step:1,ok:{},gap:{},finished:false,onRan:null};
+const TSTEPS=['Meet the people','Study A','Why?','Study B','Real effect'];
+function trPool(){if(!TR.pool)TR.pool=Array.from({length:240},()=>Math.random())}
+function runTrial(mode,eff){trPool();const P=TR.pool.map(h=>{const t=mode==='pick'?Math.random()<.1+.8*h:Math.random()<.5;return{h,t,d:9-5*h-(t?eff:0)+gauss()*.9}});TR.people=P;TR.mode=mode;TR.view='split';TR.shown=0;
+ const g=t=>P.filter(p=>p.t===t),T=g(true),C=g(false),md=a=>mean(a.map(p=>p.d)),mh=a=>mean(a.map(p=>p.h));TR.res={td:md(T),cd:md(C),th:mh(T),ch:mh(C),eff,mode};sfx('pop');
+ (function step(){TR.shown=Math.min(P.length,TR.shown+12);triDraw();if(TR.shown<P.length)setTimeout(step,30);else{triResult(true);if(TR.onRan)TR.onRan(mode,eff)}})()}
+function triClear(){TR.people=[];TR.res=null;TR.view='crowd';$('#triBars').innerHTML='';$('#triVerdict').innerHTML=''}
+function triDraw(){const k=ctx2($('#triCv'));if(!k)return;const{ctx,w,h}=k;ctx.clearRect(0,0,w,h);ctx.textAlign='center';ctx.font='bold 14px Trebuchet MS';ctx.fillStyle='#b9aee6';
+ if(TR.view==='crowd'||!TR.people.length){trPool();ctx.fillText('The 240 people in our study',w/2,20);const cols=Math.max(1,Math.floor((w-24)/14));TR.pool.forEach((hh,i)=>{const x=12+(i%cols)*14+7,y=36+Math.floor(i/cols)*14+7;ctx.fillStyle=`hsl(${hh*120},85%,52%)`;ctx.beginPath();ctx.arc(x,y,5.5,0,7);ctx.fill()});return}
+ ctx.fillText('Wears a garlic necklace',w/4,20);ctx.fillText('No necklace',w*3/4,20);ctx.strokeStyle='#ffffff25';ctx.beginPath();ctx.moveTo(w/2,28);ctx.lineTo(w/2,h-6);ctx.stroke();
  const cnt=[0,0],cols=Math.max(1,Math.floor((w/2-16)/13));TR.people.slice(0,TR.shown).forEach(p=>{const g=p.t?0:1,i=cnt[g]++,x=(g?w/2:0)+10+(i%cols)*13+6,y=38+Math.floor(i/cols)*13+6;ctx.fillStyle=`hsl(${p.h*120},85%,52%)`;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill()})}
-function triResult(){const R=TR.res,d=R.cd-R.td;$('#triBars').innerHTML=`<div class="b"><span class="n">days sick</span><div class="t"><i style="width:${R.td/10*100}%;background:var(--lime)">${R.td.toFixed(1)}</i></div></div><div class="b"><span class="n">days sick</span><div class="t"><i style="width:${R.cd/10*100}%;background:var(--orange)">${R.cd.toFixed(1)}</i></div></div><div class="b"><span class="n">healthiness</span><div class="t"><i style="width:${R.th*100}%;background:var(--cyan)">${Math.round(R.th*100)}%</i></div></div><div class="b"><span class="n">healthiness</span><div class="t"><i style="width:${R.ch*100}%;background:var(--cyan)">${Math.round(R.ch*100)}%</i></div></div>`;
- let v;if(TR.mode==='pick'){v=R.eff===0?`<div class="warn">Garlic wearers recovered <b>${d.toFixed(1)} days faster</b>... but garlic does <b>nothing</b>! Health-conscious people chose garlic and recover faster anyway (healthiness ${Math.round(R.th*100)}% vs ${Math.round(R.ch*100)}%).</div>`:`<div class="warn">Observed gap: ${d.toFixed(1)} days, but the true effect is ${R.eff.toFixed(1)}. The hidden health factor <b>inflates</b> it.</div>`;const o=d>.5?'Helpful':d<-.5?'Harmful':'Useless';v+=resolvePred('trial',o,`The study said: ${o.toLowerCase()}.`)}
- else{v=`<div class="good">Random assignment balances healthiness (${Math.round(R.th*100)}% vs ${Math.round(R.ch*100)}%). Gap: <b>${d.toFixed(1)} days</b> vs true effect <b>${R.eff.toFixed(1)}</b>. ${R.eff===0?'The necklace is correctly revealed as useless. ':'The experiment found the real effect. '}</div>`;confetti(40)}
+function triResult(fresh){const R=TR.res;if(!R)return;const d=R.cd-R.td;TR.gap[R.mode+R.eff]=d;
+ $('#triBars').innerHTML=`<div class="b"><span class="n">Days sick: garlic</span><div class="t"><i style="width:${R.td/10*100}%;background:var(--lime)">${R.td.toFixed(1)}</i></div></div><div class="b"><span class="n">Days sick: no garlic</span><div class="t"><i style="width:${R.cd/10*100}%;background:var(--orange)">${R.cd.toFixed(1)}</i></div></div><div class="b"><span class="n">Healthiness: garlic</span><div class="t"><i style="width:${R.th*100}%;background:var(--cyan)">${Math.round(R.th*100)}%</i></div></div><div class="b"><span class="n">Healthiness: no garlic</span><div class="t"><i style="width:${R.ch*100}%;background:var(--cyan)">${Math.round(R.ch*100)}%</i></div></div>`;
+ const hs=`(healthiness ${Math.round(R.th*100)}% vs ${Math.round(R.ch*100)}%)`;let v;
+ if(R.mode==='pick'){v=R.eff===0?`<div class="warn">Garlic wearers recovered <b>${d.toFixed(1)} days faster</b>, but garlic does nothing in this pretend world. The garlic group was healthier to begin with ${hs}.</div>`:`<div class="warn">Study A says garlic helps by <b>${d.toFixed(1)} days</b>. The true effect is only ${R.eff.toFixed(1)}. Healthy people chose garlic, which inflates the result ${hs}.</div>`;
+  if(fresh&&TR.step===2){const o=d>.5?'Helpful':d<-.5?'Harmful':'Useless';v+=resolvePred('trial',o,`Study A said garlic looks ${o.toLowerCase()}.`)}}
+ else{v=R.eff===0?`<div class="good">The coin flip balanced healthiness ${hs}. Gap: <b>${d.toFixed(1)} days</b>. Garlic correctly looks useless.</div>`:`<div class="good">The coin flip balanced healthiness ${hs}. Study B says <b>${d.toFixed(1)} days</b>, very close to the true ${R.eff.toFixed(1)}.</div>`;if(fresh)confetti(30)}
  $('#triVerdict').innerHTML=v}
-$('#triPick').onclick=()=>runTrial('pick');$('#triRand').onclick=()=>runTrial('rand');$('#triE').oninput=e=>$('#triEv').textContent=(e.target.value/10).toFixed(1);
-QUEST.trial=[{t:()=>'Predict, then run People choose',ok:()=>!!TR.ran.pick},{t:()=>'Run Coin flip decides',ok:()=>!!TR.ran.rand},{t:()=>'Set the secret effect to 2+ days and run again',ok:()=>TR.randEff}];
-onShow.trial=()=>triDraw();
+function trCheck(el,q,opts,key,onOk){const ord=shuffle(opts);el.innerHTML=`<div class="card" style="margin:10px 0 0"><p><b>Quick check:</b> ${q}</p>${ord.map((o,i)=>`<button class="opt" data-i="${i}">${o[0]}</button>`).join('')}<div class="fb"></div></div>`;
+ el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=ord[+b.dataset.i];if(o[1]){b.classList.add('right');el.querySelectorAll('.opt').forEach(x=>x.disabled=true);TR.ok[key]=true;sfx('ok');award('tr_'+key,10);el.querySelector('.fb').innerHTML='<div class="good" style="margin-top:6px">Yes! Well done.</div>';onOk()}else{b.classList.add('wrong');b.disabled=true;sfx('bad');el.querySelector('.fb').innerHTML='<div class="warn" style="margin-top:6px">Not quite. Look at the bars again and try the other answer.</div>'}})}
+function trRender(){const s=TR.step,box=$('#trPanel');$('#trSteps').innerHTML=TSTEPS.map((t,i)=>`<span class="${i+1<s?'ok':i+1===s?'on':''}">${i+1} ${t}</span>`).join('');TR.onRan=null;
+ const next=(label,en)=>`<div class="row" style="margin-top:12px"><button class="btn" id="trNext" ${en?'':'disabled'}>${label}</button></div>`;
+ const go=()=>{const b=$('#trNext');if(b)b.onclick=()=>{TR.step++;triClear();trRender();scrollTo({top:0,behavior:'smooth'})}};
+ const unlock=()=>{const b=$('#trNext');if(b)b.disabled=false};
+ if(s>=2&&TR.res&&TR.view==='split'){TR.shown=240;triResult(false)}
+ if(s===1){box.innerHTML=`<h3>Step 1: Meet the people</h3><p>Here are 240 people. Each dot is one person. <b style="color:#7dff6a">Green</b> dots have a very healthy lifestyle. <b style="color:#ff6a6a">Red</b> dots are less healthy.</p><p>Some will catch a cold this winter. A shop claims: <b>"Wearing a garlic necklace helps you recover faster!"</b> We will test that claim two different ways.</p>`+next('Next: Study A',true);go()}
+ else if(s===2){box.innerHTML=`<h3>Step 2: Study A, people choose</h3><p>In Study A, <b>each person decides</b> whether to wear a garlic necklace. Afterwards we measure how many days each person took to recover.</p><p>In this pretend world, <b>garlic secretly does nothing at all</b>.</p><div class="card predict" id="pr-trial"></div><button class="btn cyan" id="trRunA">Run Study A</button>`+next('Next: why did that happen?',!!TR.ok[2]);
+  mountPredict('pr-trial','trial','Garlic does nothing. So what will Study A say about garlic?',[['Helpful','Garlic looks helpful'],['Useless','Garlic looks useless'],['Harmful','Garlic looks harmful']]);
+  $('#trRunA').onclick=()=>{if(!needPred('trial','pr-trial'))return;TR.onRan=()=>{TR.ok[2]=true;unlock()};runTrial('pick',0)};go()}
+ else if(s===3){box.innerHTML=`<h3>Step 3: Why did garlic look so good?</h3><p>Look at the bars below. The garlic group recovered faster, and it was also <b>healthier</b>.</p><div id="trChk"></div>`+next('Next: Study B',!!TR.ok[3]);
+  trCheck($('#trChk'),'Garlic did nothing, yet garlic wearers got better faster. Why?',[['The garlic group was healthier to begin with, so they recover faster anyway',true],['The garlic worked a little bit',false]],3,unlock);if(TR.ok[3])$('#trChk').innerHTML='<div class="good">Healthy people chose garlic. The hidden culprit was a healthy lifestyle.</div>';go()}
+ else if(s===4){box.innerHTML=`<h3>Step 4: Study B, a coin flip decides</h3><p>Same 240 people, but now <b>a coin flip decides</b> who wears garlic. Healthy and unhealthy people land in both groups, about equally.</p><button class="btn pink" id="trRunB">Run Study B</button><div id="trChk"></div>`+next('Next: a real effect',!!TR.ok[4]);
+  const ask=()=>trCheck($('#trChk'),'Why is Study B a fairer test?',[['The coin flip puts equally healthy people in both groups',true],['The coin flip makes the garlic stronger',false]],4,unlock);
+  if(TR.ok[4])$('#trChk').innerHTML='<div class="good">Random assignment balances hidden factors like healthiness.</div>';
+  $('#trRunB').onclick=()=>{TR.onRan=()=>{if(!TR.ok[4])ask()};runTrial('rand',0)};go()}
+ else{TR.five=TR.five||{};box.innerHTML=`<h3>Step 5: Can a fair test find a real effect?</h3><p>Now imagine garlic <b>really does work</b>: it makes people recover <b>2 days faster</b>. That is the true effect. Run both studies and see which one gets close to 2.</p><div class="row"><button class="btn cyan" id="trA2">Run Study A (people choose)</button><button class="btn pink" id="trB2">Run Study B (coin flip)</button></div><div id="trSum"></div>`;
+  const sum=()=>{if(TR.five.pick!=null&&TR.five.rand!=null){$('#trSum').innerHTML=`<div class="card" style="margin:10px 0 0"><b>Compare with the true effect of 2.0 days</b><div class="bars"><div class="b"><span class="n">Study A</span><div class="t"><i style="width:${Math.min(100,TR.five.pick*20)}%;background:var(--orange)">${TR.five.pick.toFixed(1)}</i></div></div><div class="b"><span class="n">Study B</span><div class="t"><i style="width:${Math.min(100,TR.five.rand*20)}%;background:var(--lime)">${TR.five.rand.toFixed(1)}</i></div></div></div><p>Study A overshoots because healthy people chose garlic. Study B is close because the coin flip made the groups fair. <b>That is why scientists use randomised experiments.</b></p><button class="btn" id="trFin">${TR.finished?'Mission finished':'Finish mission'}</button></div>`;$('#trFin').onclick=()=>{if(!TR.finished){TR.finished=true;badge('sci');confetti(120);sfx('ok')}}}};
+  $('#trA2').onclick=()=>{TR.onRan=()=>{TR.five.pick=TR.res.cd-TR.res.td;sum()};runTrial('pick',2)};$('#trB2').onclick=()=>{TR.onRan=()=>{TR.five.rand=TR.res.cd-TR.res.td;sum()};runTrial('rand',2)};sum()}
+ triDraw()}
+QUEST.trial=[{t:()=>`Complete all 5 steps (now on step ${Math.min(5,TR.step)})`,ok:()=>TR.finished}];
+onShow.trial=()=>trRender();
 
 /* ============ MISSION 8: EXAM ============ */
 const QZ=[
